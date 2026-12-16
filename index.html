@@ -1,1842 +1,2156 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Torneo de Minijuegos de Países — Battle Royale</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
-    <style>
-        body {
-            font-family: 'Inter', sans-serif;
-            background: radial-gradient(circle at top, #1e1b4b 0%, #090d16 100%);
-            color: #f8fafc;
-            overflow-x: hidden;
-        }
-        h1, h2, h3, .font-display {
-            font-family: 'Fredoka', sans-serif;
-        }
-        canvas {
-            display: block;
-            width: 100%;
-            height: 100%;
-            border-radius: 1rem;
-        }
-        /* Animaciones personalizadas para la ruleta y celebración */
-        @keyframes pulseGlow {
-            0%, 100% { box-shadow: 0 0 20px rgba(250, 204, 21, 0.4); }
-            50% { box-shadow: 0 0 40px rgba(250, 204, 21, 0.85); }
-        }
-        .winner-glow {
-            animation: pulseGlow 2s infinite;
-        }
-        .custom-scroll::-webkit-scrollbar {
-            width: 6px;
-        }
-        .custom-scroll::-webkit-scrollbar-track {
-            background: rgba(15, 23, 42, 0.6);
-            border-radius: 8px;
-        }
-        .custom-scroll::-webkit-scrollbar-thumb {
-            background: #4f46e5;
-            border-radius: 8px;
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Torneo de Minijuegos de Países</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at top, #1e1b4b, #090d16 72%);
+      color: #f8fafc;
+      overflow-x: hidden;
+    }
+    h1, h2, h3, .font-display {
+      font-family: 'Fredoka', sans-serif;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.82);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+    }
+    .pulse-glow {
+      animation: pulseGlow 1.6s infinite alternate;
+    }
+    @keyframes pulseGlow {
+      from { box-shadow: 0 0 12px rgba(250, 204, 21, 0.35); }
+      to { box-shadow: 0 0 28px rgba(250, 204, 21, 0.85); }
+    }
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.5);
+      border-radius: 8px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #4f46e5;
+      border-radius: 8px;
+    }
+  </style>
 </head>
-<body class="min-h-screen flex flex-col justify-between selection:bg-amber-400 selection:text-slate-900">
+<body class="min-h-screen flex flex-col">
 
-    <!-- ENCABEZADO Y BARRA DE CONTROL SUPERIOR -->
-    <header class="w-full bg-slate-900/80 backdrop-blur-md border-b border-indigo-500/30 sticky top-0 z-30 shadow-xl">
-        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-            <!-- Logo y Título -->
-            <div class="flex items-center gap-3">
-                <div class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-amber-500 via-pink-500 to-indigo-600 flex items-center justify-center text-2xl shadow-lg">
-                    🌎
-                </div>
-                <div>
-                    <h1 class="text-xl sm:text-2xl font-bold tracking-tight bg-gradient-to-r from-amber-300 via-white to-indigo-300 bg-clip-text text-transparent">
-                        Torneo de Minijuegos de Países
-                    </h1>
-                    <p class="text-xs text-slate-400 font-medium">8 Desafíos Aleatorios • Países al Azar • Solo 1 Sobrevive</p>
-                </div>
-            </div>
-
-            <!-- Controles Principales -->
-            <div class="flex flex-wrap items-center gap-2 sm:gap-3">
-                <!-- Cantidad de Países -->
-                <div class="flex items-center bg-slate-800/90 border border-slate-700 rounded-xl px-3 py-1.5">
-                    <label for="countryCount" class="text-xs text-slate-400 mr-2 font-semibold">Países:</label>
-                    <select id="countryCount" class="bg-transparent text-sm font-bold text-amber-300 focus:outline-none cursor-pointer">
-                        <option value="8" class="bg-slate-900">8 Países</option>
-                        <option value="12" selected class="bg-slate-900">12 Países</option>
-                        <option value="16" class="bg-slate-900">16 Países</option>
-                        <option value="24" class="bg-slate-900">24 Países</option>
-                    </select>
-                </div>
-
-                <!-- Velocidad -->
-                <button id="speedBtn" class="bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-bold px-3 py-2 rounded-xl transition flex items-center gap-1.5 text-cyan-300">
-                    <span>⏩</span> <span id="speedLabel">1x</span>
-                </button>
-
-                <!-- Sonido -->
-                <button id="soundBtn" class="bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-bold px-3 py-2 rounded-xl transition flex items-center gap-1.5 text-emerald-300" title="Activar/Desactivar Sonido">
-                    <span id="soundIcon">🔊</span>
-                </button>
-
-                <!-- Botón Principal Ruleta Aleatoria -->
-                <button id="randomGameBtn" class="bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 hover:from-amber-400 hover:to-rose-400 text-slate-950 font-display font-bold text-sm sm:text-base px-4 py-2 rounded-xl shadow-lg shadow-orange-500/30 transform active:scale-95 transition flex items-center gap-2">
-                    <span class="text-lg">🎲</span>
-                    <span>Minijuego Aleatorio</span>
-                </button>
-            </div>
+  <!-- Barra Superior -->
+  <header class="glass-panel border-b border-indigo-500/30 px-4 py-3 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-400 via-orange-500 to-rose-600 flex items-center justify-center text-slate-950 font-black text-2xl shadow-lg">
+          🌎
         </div>
-    </header>
+        <div>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight bg-gradient-to-r from-amber-300 via-yellow-200 to-orange-400 bg-clip-text text-transparent">
+            Torneo de Minijuegos de Países
+          </h1>
+          <p class="text-xs text-slate-400">12 Desafíos Aleatorios • 64 Países • Solo 1 Gana</p>
+        </div>
+      </div>
 
-    <!-- CONTENIDO PRINCIPAL -->
-    <main class="max-w-7xl w-full mx-auto px-4 py-4 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4">
-        
-        <!-- COLUMNA IZQUIERDA: SELECTOR RÁPIDO DE LOS 8 MINIJUEGOS Y PARTICIPANTES -->
-        <aside class="lg:col-span-3 flex flex-col gap-4 order-2 lg:order-1">
-            <!-- Lista de los 8 Minijuegos -->
-            <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3.5 shadow-xl">
-                <div class="flex items-center justify-between mb-2.5">
-                    <h2 class="text-sm font-bold uppercase tracking-wider text-indigo-300 flex items-center gap-1.5">
-                        <span>🎮</span> Los 8 Minijuegos
-                    </h2>
-                    <span class="text-[11px] text-slate-400 bg-slate-800 px-2 py-0.5 rounded-full">Click para jugar</span>
-                </div>
-                <div id="minigameList" class="grid grid-cols-2 lg:grid-cols-1 gap-1.5">
-                    <!-- Generado dinámicamente por JS -->
-                </div>
+      <!-- Controles -->
+      <div class="flex flex-wrap items-center gap-2">
+        <label class="text-xs text-slate-300 font-semibold flex items-center gap-1.5 bg-slate-900/90 px-3 py-2 rounded-xl border border-slate-700">
+          <span>Países:</span>
+          <select id="playerCountSelect" class="bg-transparent text-amber-300 font-bold focus:outline-none cursor-pointer">
+            <option value="8" class="bg-slate-900">8</option>
+            <option value="12" class="bg-slate-900">12</option>
+            <option value="16" selected class="bg-slate-900">16</option>
+            <option value="24" class="bg-slate-900">24</option>
+            <option value="32" class="bg-slate-900">32</option>
+            <option value="48" class="bg-slate-900">48</option>
+            <option value="64" class="bg-slate-900">64</option>
+          </select>
+        </label>
+
+        <button id="speedBtn" class="bg-slate-900 hover:bg-slate-800 text-cyan-300 border border-slate-700 px-3 py-2 rounded-xl text-xs font-bold transition cursor-pointer">
+          Velocidad: 1x
+        </button>
+
+        <button id="soundBtn" class="bg-slate-900 hover:bg-slate-800 text-emerald-300 border border-slate-700 px-3 py-2 rounded-xl text-xs font-bold transition cursor-pointer" title="Sonido">
+          <i id="soundIcon" class="fa-solid fa-volume-high"></i>
+        </button>
+
+        <button id="randomGameBtn" class="bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 hover:from-amber-300 hover:to-rose-400 text-slate-950 font-extrabold px-4 py-2 rounded-xl text-xs sm:text-sm shadow-lg transition flex items-center gap-1.5 cursor-pointer">
+          <i class="fa-solid fa-shuffle"></i> Juego Aleatorio
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Contenedor Principal -->
+  <main class="max-w-7xl w-full mx-auto flex-1 p-3 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+    <!-- Arena Central -->
+    <section class="lg:col-span-9 flex flex-col gap-3">
+      <!-- Banner de Estado -->
+      <div class="glass-panel rounded-2xl p-3 sm:p-4 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-3">
+          <span id="gameBadge" class="px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
+            LISTO
+          </span>
+          <div>
+            <h2 id="gameTitle" class="text-lg sm:text-xl font-bold text-white">Presiona "Juego Aleatorio" para comenzar</h2>
+            <p id="gameDesc" class="text-xs text-slate-300">Se elegirán países al azar y un minijuego aleatorio. ¡Solo 1 sobrevive!</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-4">
+          <div class="text-right">
+            <div class="text-[11px] uppercase tracking-wider text-slate-400">Vivos</div>
+            <div id="aliveCounter" class="text-xl font-black text-emerald-400 font-display">0 / 0</div>
+          </div>
+          <div class="text-right">
+            <div class="text-[11px] uppercase tracking-wider text-slate-400">Ronda</div>
+            <div id="roundCounter" class="text-xl font-black text-amber-400 font-display">1</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Canvas de Juego (Proporción estricta 16:9) -->
+      <div class="relative w-full aspect-video rounded-2xl overflow-hidden border-2 border-slate-700/80 bg-slate-950 shadow-2xl">
+        <canvas id="arenaCanvas"></canvas>
+
+        <!-- Overlay Inicial / Ruleta -->
+        <div id="overlayModal" class="absolute inset-0 bg-slate-950/85 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center z-20">
+          <div id="overlayEmoji" class="text-6xl mb-3 animate-bounce">🎲</div>
+          <h3 id="overlayTitle" class="text-2xl sm:text-4xl font-black text-white mb-2 font-display">Torneo de Países</h3>
+          <p id="overlaySubtitle" class="text-sm sm:text-base text-slate-300 max-w-md mb-6">
+            64 países de todo el mundo compiten en 12 minijuegos aleatorios. ¡Solo 1 país puede ganar cada desafío!
+          </p>
+          <button id="overlayStartBtn" class="pulse-glow bg-gradient-to-r from-amber-400 via-yellow-400 to-orange-500 text-slate-950 font-black px-7 py-3 rounded-xl text-base sm:text-lg shadow-xl hover:scale-105 transition cursor-pointer">
+            ¡Girar Ruleta y Empezar!
+          </button>
+        </div>
+
+        <!-- Overlay Ganador -->
+        <div id="winnerModal" class="hidden absolute inset-0 bg-slate-950/80 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center z-20">
+          <div class="glass-panel border-2 border-amber-400 rounded-3xl p-6 sm:p-8 max-w-md w-full pulse-glow">
+            <div class="text-xs font-extrabold uppercase tracking-widest text-amber-300 bg-amber-500/15 border border-amber-400/30 inline-block px-3 py-1 rounded-full mb-2">
+              👑 Único Ganador del Minijuego
             </div>
-
-            <!-- Países en Competencia (Vivos / Eliminados) -->
-            <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3.5 shadow-xl flex-1 flex flex-col min-h-[220px]">
-                <div class="flex items-center justify-between mb-2">
-                    <h2 class="text-sm font-bold uppercase tracking-wider text-emerald-300 flex items-center gap-1.5">
-                        <span>🏳️</span> En Arena
-                    </h2>
-                    <span id="aliveBadge" class="text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2.5 py-0.5 rounded-full">
-                        0 / 0
-                    </span>
-                </div>
-                <div id="rosterGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 gap-1.5 overflow-y-auto max-h-[260px] pr-1 custom-scroll">
-                    <!-- Participantes actuales -->
-                </div>
+            <div id="winnerFlag" class="text-7xl my-2">🏆</div>
+            <h3 id="winnerName" class="text-3xl sm:text-4xl font-black text-amber-300 font-display mb-1">País</h3>
+            <p id="winnerGameText" class="text-xs sm:text-sm text-slate-300 mb-5">Campeón del torneo</p>
+            <div class="flex flex-col sm:flex-row gap-2.5 justify-center">
+              <button id="nextRandomBtn" class="bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 font-extrabold px-5 py-3 rounded-xl text-sm shadow-lg transition cursor-pointer">
+                <i class="fa-solid fa-shuffle mr-1.5"></i> Siguiente Aleatorio
+              </button>
+              <button id="replayBtn" class="bg-slate-800 hover:bg-slate-700 text-white font-bold px-4 py-3 rounded-xl text-sm border border-slate-600 transition cursor-pointer">
+                <i class="fa-solid fa-rotate-right mr-1.5"></i> Repetir
+              </button>
             </div>
-        </aside>
+          </div>
+        </div>
+      </div>
 
-        <!-- COLUMNA CENTRAL: ARENA DE SIMULACIÓN CANVAS 2D -->
-        <section class="lg:col-span-6 flex flex-col gap-3 order-1 lg:order-2">
-            <!-- Barra de Estado del Minijuego Actual -->
-            <div class="bg-slate-900/90 border border-indigo-500/30 rounded-2xl px-4 py-3 flex items-center justify-between shadow-lg">
-                <div class="flex items-center gap-3">
-                    <span id="currentGameIcon" class="text-3xl bg-slate-800 w-12 h-12 rounded-xl flex items-center justify-center border border-slate-700">🎲</span>
-                    <div>
-                        <div class="flex items-center gap-2">
-                            <h2 id="currentGameTitle" class="font-display text-lg sm:text-xl font-bold text-white">¡Listos para el Torneo!</h2>
-                        </div>
-                        <p id="currentGameDesc" class="text-xs sm:text-sm text-slate-300">Pulsa "Minijuego Aleatorio" para sortear países y desafío.</p>
-                    </div>
-                </div>
-                <div id="roundIndicator" class="hidden sm:flex flex-col items-end">
-                    <span class="text-[10px] uppercase tracking-widest text-slate-400 font-bold">Estado</span>
-                    <span id="statusText" class="text-sm font-extrabold text-amber-400">EN ESPERA</span>
-                </div>
-            </div>
+      <!-- Ticker de Eventos -->
+      <div class="glass-panel rounded-xl px-4 py-2.5 flex items-center justify-between gap-2 text-xs sm:text-sm">
+        <span class="font-extrabold text-rose-400 shrink-0"><i class="fa-solid fa-bolt mr-1"></i>EVENTO:</span>
+        <span id="eventTicker" class="text-slate-200 truncate text-right flex-1">Listo para iniciar la partida.</span>
+      </div>
+    </section>
 
-            <!-- Contenedor del Canvas Responsivo -->
-            <div id="canvasWrapper" class="relative w-full aspect-[4/3] sm:aspect-[16/12] bg-slate-950 rounded-2xl border-2 border-slate-800 shadow-2xl overflow-hidden">
-                <canvas id="gameCanvas"></canvas>
+    <!-- Panel Lateral -->
+    <aside class="lg:col-span-3 flex flex-col gap-4">
+      <!-- Selector Rápido de Minijuegos -->
+      <div class="glass-panel rounded-2xl p-4">
+        <h3 class="text-sm font-extrabold uppercase tracking-wider text-slate-300 mb-3 flex items-center justify-between">
+          <span><i class="fa-solid fa-gamepad text-amber-400 mr-1.5"></i>12 Minijuegos</span>
+          <span class="text-[11px] text-slate-400">Clic para jugar</span>
+        </h3>
+        <div id="gameList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-1.5 max-h-[280px] overflow-y-auto pr-1 custom-scroll"></div>
+      </div>
 
-                <!-- OVERLAY: RULETA DE SELECCIÓN ALEATORIA -->
-                <div id="rouletteOverlay" class="hidden absolute inset-0 bg-slate-950/90 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center z-20">
-                    <span class="text-xs font-bold uppercase tracking-widest text-amber-400 mb-2">Sorteando Desafío y Países...</span>
-                    <div id="rouletteBox" class="w-full max-w-sm bg-gradient-to-b from-indigo-900/80 to-slate-900 border-2 border-amber-400 rounded-3xl p-6 shadow-2xl transform transition-all">
-                        <div id="rouletteIcon" class="text-6xl mb-3 animate-bounce">🎲</div>
-                        <h3 id="rouletteName" class="font-display text-2xl sm:text-3xl font-bold text-white mb-1">Cargando...</h3>
-                        <p id="rouletteSub" class="text-xs text-indigo-200">Preparando países aleatorios...</p>
-                    </div>
-                </div>
+      <!-- Historial de Campeones -->
+      <div class="glass-panel rounded-2xl p-4 flex-1 flex flex-col">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-extrabold uppercase tracking-wider text-slate-300">
+            <i class="fa-solid fa-trophy text-yellow-400 mr-1.5"></i>Campeones
+          </h3>
+          <button id="clearHistoryBtn" class="text-[11px] text-slate-400 hover:text-rose-400 transition cursor-pointer">Limpiar</button>
+        </div>
+        <div id="championList" class="space-y-2 overflow-y-auto max-h-[240px] pr-1 custom-scroll text-xs">
+          <p class="text-slate-500 italic text-center py-6">Aún no hay ganadores en esta sesión.</p>
+        </div>
+      </div>
+    </aside>
+  </main>
 
-                <!-- OVERLAY: ÚNICO GANADOR DEL MINIJUEGO -->
-                <div id="winnerOverlay" class="hidden absolute inset-0 bg-slate-950/85 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center z-20">
-                    <div class="bg-gradient-to-b from-slate-900 via-indigo-950 to-slate-900 border-2 border-amber-400 rounded-3xl p-6 sm:p-8 max-w-md w-full winner-glow transform transition-all">
-                        <div class="inline-block bg-amber-400 text-slate-950 font-extrabold text-xs uppercase tracking-widest px-3 py-1 rounded-full mb-3">
-                            👑 Único Sobreviviente • Ganador
-                        </div>
-                        <div id="winnerFlag" class="text-7xl sm:text-8xl my-2 drop-shadow-lg">🏆</div>
-                        <h3 id="winnerName" class="font-display text-3xl sm:text-4xl font-bold text-amber-300 mb-1">País Ganador</h3>
-                        <p id="winnerGameLabel" class="text-xs sm:text-sm text-slate-300 mb-5">Campeón de Sillas Musicales</p>
-                        
-                        <div class="flex flex-col sm:flex-row gap-2.5 justify-center">
-                            <button id="nextRandomBtn" class="bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-display font-bold px-5 py-3 rounded-xl shadow-lg transition transform active:scale-95 flex items-center justify-center gap-2">
-                                <span>🎲</span> Siguiente Aleatorio
-                            </button>
-                            <button id="replaySameBtn" class="bg-slate-800 hover:bg-slate-700 text-white font-semibold px-4 py-3 rounded-xl border border-slate-600 transition flex items-center justify-center gap-1.5 text-sm">
-                                <span>🔄</span> Repetir Juego
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </div>
+  <script>
+    // =========================================================================
+    // 4. ESTADO Y CANVAS RESPONSIVO (PROPORCIÓN ESTRICTA 16:9)
+    // =========================================================================
+    const canvas = document.getElementById("arenaCanvas");
+    const ctx = canvas.getContext("2d");
 
-            <!-- Feed de Eliminaciones en Tiempo Real -->
-            <div class="bg-slate-900/80 border border-slate-800 rounded-2xl px-4 py-2.5 flex items-center justify-between gap-2 overflow-hidden">
-                <div class="flex items-center gap-2 text-xs font-bold text-rose-400 shrink-0">
-                    <span>💀 ÚLTIMO EVENTO:</span>
-                </div>
-                <div id="eventTicker" class="text-xs sm:text-sm text-slate-200 font-medium truncate flex-1 text-right">
-                    Esperando inicio de la partida...
-                </div>
-            </div>
-        </section>
+    let W = 960, H = 540;
 
-        <!-- COLUMNA DERECHA: RANKING DE VICTORIAS Y REGLAS -->
-        <aside class="lg:col-span-3 flex flex-col gap-4 order-3">
-            <!-- Ranking de la Sesión -->
-            <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3.5 shadow-xl flex-1 flex flex-col">
-                <div class="flex items-center justify-between mb-3">
-                    <h2 class="text-sm font-bold uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
-                        <span>🏆</span> Coronas por País
-                    </h2>
-                    <button id="resetScoresBtn" class="text-[11px] text-slate-400 hover:text-rose-400 underline transition">
-                        Reiniciar
-                    </button>
-                </div>
-                <div id="leaderboardList" class="flex flex-col gap-1.5 overflow-y-auto max-h-[300px] pr-1 custom-scroll flex-1">
-                    <div class="text-xs text-slate-500 text-center py-8 italic">
-                        Aún no hay ganadores en esta sesión.<br>¡Juega una ronda para coronar al primer país!
-                    </div>
-                </div>
-            </div>
+    const state = {
+      running: false,
+      finished: false,
+      speed: 1,
+      currentGame: null,
+      players: [],
+      particles: [],
+      confetti: [],
+      floatTexts: [],
+      round: 1,
+      gameData: {},
+      champions: [],
+      lastTime: 0
+    };
 
-            <!-- Pool de Países Disponibles -->
-            <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3.5 shadow-xl">
-                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">
-                    🌍 Pool de 36 Países Aleatorios
-                </h3>
-                <p class="text-[11px] text-slate-400 leading-relaxed">
-                    En cada partida se reclutan países distintos al azar de América, Europa, Asia, África y Oceanía. ¡Solo 1 país puede ganar cada minijuego!
-                </p>
-            </div>
-        </aside>
-    </main>
+    function resizeCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const targetW = Math.max(640, Math.floor(rect.width));
+      W = canvas.width = targetW;
+      H = canvas.height = Math.round(targetW * 9 / 16);
+      if (state.running && state.currentGame && Engines[state.currentGame.id]?.onResize) {
+        Engines[state.currentGame.id].onResize(W, H);
+      }
+    }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
 
-    <script>
-        /**
-         * ============================================================================
-         * TORNEO DE MINIJUEGOS DE PAÍSES - MOTOR COMPLETO EN UN SOLO ARCHIVO
-         * ============================================================================
-         * Contiene:
-         * 1. Base de datos de 36 países con banderas, códigos y colores representativos.
-         * 2. Sintetizador de audio retro (Web Audio API) sin archivos externos.
-         * 3. Motor de partículas (explosiones, láseres, chispas y confeti).
-         * 4. Los 8 Minijuegos completos con lógica de eliminación hasta quedar 1 ganador:
-         *    1) Simón Dice
-         *    2) Sillas Musicales
-         *    3) Luz Roja, Luz Verde
-         *    4) Carrera de Coches
-         *    5) Patata Caliente
-         *    6) 3 Segundos para Salir
-         *    7) Salir de la Zona Roja
-         *    8) El Suelo que se Hunde
-         */
+    // =========================================================================
+    // 1. BASE DE DATOS DE 64 PAÍSES Y LISTA DE 12 MINIJUEGOS
+    // =========================================================================
+    const COUNTRIES = [
+      { name: "Colombia", flag: "🇨🇴", color: "#FCD116" },
+      { name: "Argentina", flag: "🇦🇷", color: "#74ACDF" },
+      { name: "Brasil", flag: "🇧🇷", color: "#009C3B" },
+      { name: "México", flag: "🇲🇽", color: "#006847" },
+      { name: "España", flag: "🇪🇸", color: "#AA151B" },
+      { name: "Chile", flag: "🇨🇱", color: "#D52B1E" },
+      { name: "Perú", flag: "🇵🇪", color: "#D91023" },
+      { name: "Ecuador", flag: "🇪🇨", color: "#FFDD00" },
+      { name: "Venezuela", flag: "🇻🇪", color: "#CF142B" },
+      { name: "Uruguay", flag: "🇺🇾", color: "#5EB6E4" },
+      { name: "Estados Unidos", flag: "🇺🇸", color: "#3C3B6E" },
+      { name: "Canadá", flag: "🇨🇦", color: "#FF0000" },
+      { name: "Japón", flag: "🇯🇵", color: "#BC002D" },
+      { name: "Corea del Sur", flag: "🇰🇷", color: "#0047A0" },
+      { name: "China", flag: "🇨🇳", color: "#DE2910" },
+      { name: "Alemania", flag: "🇩🇪", color: "#FFCE00" },
+      { name: "Francia", flag: "🇫🇷", color: "#0055A4" },
+      { name: "Italia", flag: "🇮🇹", color: "#009246" },
+      { name: "Reino Unido", flag: "🇬🇧", color: "#012169" },
+      { name: "Portugal", flag: "🇵🇹", color: "#006600" },
+      { name: "Países Bajos", flag: "🇳🇱", color: "#FF6600" },
+      { name: "Suecia", flag: "🇸🇪", color: "#FECC02" },
+      { name: "Noruega", flag: "🇳🇴", color: "#BA0C2F" },
+      { name: "Polonia", flag: "🇵🇱", color: "#DC143C" },
+      { name: "Ucrania", flag: "🇺🇦", color: "#005BBB" },
+      { name: "Turquía", flag: "🇹🇷", color: "#E30A17" },
+      { name: "India", flag: "🇮🇳", color: "#FF9933" },
+      { name: "Australia", flag: "🇦🇺", color: "#00008B" },
+      { name: "Marruecos", flag: "🇲🇦", color: "#C1272D" },
+      { name: "Egipto", flag: "🇪🇬", color: "#CE1126" },
+      { name: "Sudáfrica", flag: "🇿🇦", color: "#007A4D" },
+      { name: "Nigeria", flag: "🇳🇬", color: "#008751" },
+      { name: "Costa Rica", flag: "🇨🇷", color: "#002B7F" },
+      { name: "Tailandia", flag: "🇹🇭", color: "#A51931" },
+      { name: "Arabia Saudita", flag: "🇸🇦", color: "#006C35" },
+      { name: "Jamaica", flag: "🇯🇲", color: "#009B3A" },
+      { name: "Bolivia", flag: "🇧🇴", color: "#007934" },
+      { name: "Paraguay", flag: "🇵🇾", color: "#D52B1E" },
+      { name: "Panamá", flag: "🇵🇦", color: "#005293" },
+      { name: "Cuba", flag: "🇨🇺", color: "#002A8F" },
+      { name: "Rep. Dominicana", flag: "🇩🇴", color: "#002D62" },
+      { name: "Guatemala", flag: "🇬🇹", color: "#4997D0" },
+      { name: "Honduras", flag: "🇭🇳", color: "#0073CF" },
+      { name: "El Salvador", flag: "🇸🇻", color: "#0F47AF" },
+      { name: "Nicaragua", flag: "🇳🇮", color: "#0067C6" },
+      { name: "Suiza", flag: "🇨🇭", color: "#DA291C" },
+      { name: "Bélgica", flag: "🇧🇪", color: "#FDDA24" },
+      { name: "Austria", flag: "🇦🇹", color: "#ED2939" },
+      { name: "Grecia", flag: "🇬🇷", color: "#0D5EAF" },
+      { name: "Irlanda", flag: "🇮🇪", color: "#169B62" },
+      { name: "Finlandia", flag: "🇫🇮", color: "#003580" },
+      { name: "Dinamarca", flag: "🇩🇰", color: "#C8102E" },
+      { name: "Croacia", flag: "🇭🇷", color: "#FF0000" },
+      { name: "Serbia", flag: "🇷🇸", color: "#C6363C" },
+      { name: "Rumanía", flag: "🇷🇴", color: "#002B7F" },
+      { name: "Indonesia", flag: "🇮🇩", color: "#CE1126" },
+      { name: "Filipinas", flag: "🇵🇭", color: "#0038A8" },
+      { name: "Vietnam", flag: "🇻🇳", color: "#DA251D" },
+      { name: "Malasia", flag: "🇲🇾", color: "#CC0001" },
+      { name: "Pakistán", flag: "🇵🇰", color: "#01411C" },
+      { name: "Nueva Zelanda", flag: "🇳🇿", color: "#00247D" },
+      { name: "Kenia", flag: "🇰🇪", color: "#006600" },
+      { name: "Ghana", flag: "🇬🇭", color: "#FCD116" },
+      { name: "Senegal", flag: "🇸🇳", color: "#00853F" }
+    ];
 
-        // --- 1. POOL DE 36 PAÍSES ---
-        const COUNTRIES_POOL = [
-            { code: 'CO', name: 'Colombia', flag: '🇨🇴', color: '#FACC15', border: '#1D4ED8' },
-            { code: 'MX', name: 'México', flag: '🇲🇽', color: '#16A34A', border: '#DC2626' },
-            { code: 'AR', name: 'Argentina', flag: '🇦🇷', color: '#38BDF8', border: '#FFFFFF' },
-            { code: 'ES', name: 'España', flag: '🇪🇸', color: '#EF4444', border: '#FACC15' },
-            { code: 'BR', name: 'Brasil', flag: '🇧🇷', color: '#22C55E', border: '#EAB308' },
-            { code: 'JP', name: 'Japón', flag: '🇯🇵', color: '#FFFFFF', border: '#EF4444' },
-            { code: 'US', name: 'EE.UU.', flag: '🇺🇸', color: '#3B82F6', border: '#EF4444' },
-            { code: 'KR', name: 'Corea del Sur', flag: '🇰🇷', color: '#F8FAFC', border: '#2563EB' },
-            { code: 'FR', name: 'Francia', flag: '🇫🇷', color: '#2563EB', border: '#EF4444' },
-            { code: 'DE', name: 'Alemania', flag: '🇩🇪', color: '#1E293B', border: '#FACC15' },
-            { code: 'IT', name: 'Italia', flag: '🇮🇹', color: '#10B981', border: '#EF4444' },
-            { code: 'PE', name: 'Perú', flag: '🇵🇪', color: '#DC2626', border: '#FFFFFF' },
-            { code: 'CL', name: 'Chile', flag: '🇨🇱', color: '#2563EB', border: '#DC2626' },
-            { code: 'EC', name: 'Ecuador', flag: '🇪🇨', color: '#EAB308', border: '#2563EB' },
-            { code: 'VE', name: 'Venezuela', flag: '🇻🇪', color: '#F59E0B', border: '#1D4ED8' },
-            { code: 'GB', name: 'Reino Unido', flag: '🇬🇧', color: '#1E3A8A', border: '#EF4444' },
-            { code: 'CA', name: 'Canadá', flag: '🇨🇦', color: '#EF4444', border: '#FFFFFF' },
-            { code: 'AU', name: 'Australia', flag: '🇦🇺', color: '#1D4ED8', border: '#F8FAFC' },
-            { code: 'IN', name: 'India', flag: '🇮🇳', color: '#F97316', border: '#16A34A' },
-            { code: 'CN', name: 'China', flag: '🇨🇳', color: '#DC2626', border: '#FACC15' },
-            { code: 'RU', name: 'Rusia', flag: '🇷🇺', color: '#FFFFFF', border: '#2563EB' },
-            { code: 'EG', name: 'Egipto', flag: '🇪🇬', color: '#DC2626', border: '#FACC15' },
-            { code: 'ZA', name: 'Sudáfrica', flag: '🇿🇦', color: '#16A34A', border: '#FACC15' },
-            { code: 'NG', name: 'Nigeria', flag: '🇳🇬', color: '#15803D', border: '#FFFFFF' },
-            { code: 'TR', name: 'Turquía', flag: '🇹🇷', color: '#E11D48', border: '#FFFFFF' },
-            { code: 'SA', name: 'Arabia Saudita', flag: '🇸🇦', color: '#166534', border: '#FFFFFF' },
-            { code: 'TH', name: 'Tailandia', flag: '🇹🇭', color: '#1E40AF', border: '#EF4444' },
-            { code: 'SE', name: 'Suecia', flag: '🇸🇪', color: '#0284C7', border: '#FACC15' },
-            { code: 'NO', name: 'Noruega', flag: '🇳🇴', color: '#DC2626', border: '#1E3A8A' },
-            { code: 'PL', name: 'Polonia', flag: '🇵🇱', color: '#F8FAFC', border: '#DC2626' },
-            { code: 'UA', name: 'Ucrania', flag: '🇺🇦', color: '#2563EB', border: '#FACC15' },
-            { code: 'MA', name: 'Marruecos', flag: '🇲🇦', color: '#B91C1C', border: '#15803D' },
-            { code: 'UY', name: 'Uruguay', flag: '🇺🇾', color: '#38BDF8', border: '#FACC15' },
-            { code: 'CR', name: 'Costa Rica', flag: '🇨🇷', color: '#1D4ED8', border: '#EF4444' },
-            { code: 'PT', name: 'Portugal', flag: '🇵🇹', color: '#15803D', border: '#DC2626' },
-            { code: 'NL', name: 'Países Bajos', flag: '🇳🇱', color: '#F97316', border: '#1D4ED8' }
-        ];
+    const MINIGAMES = [
+      { id: "simon", name: "1. Simón Dice", icon: "🎨", desc: "Obedece el color ordenado por Simón o quedarás eliminado." },
+      { id: "chairs", name: "2. Sillas Musicales", icon: "🪑", desc: "Cuando pare la música, ocupa una silla antes que los demás." },
+      { id: "redlight", name: "3. Luz Roja, Luz Verde", icon: "🚦", desc: "Avanza lento en luz verde y quédate inmóvil en luz roja." },
+      { id: "carrace", name: "4. Carrera de Coches ♾️", icon: "🏎️", desc: "Circuito en forma de infinito ♾️ a 3 vueltas completas." },
+      { id: "hotpotato", name: "5. Patata Caliente", icon: "💣", desc: "Pasa la bomba antes de que explote en tus manos." },
+      { id: "threeseconds", name: "6. 3 Segundos para Salir", icon: "⏱️", desc: "Tienes 3 segundos para meterte en un refugio con cupo limitado." },
+      { id: "redzone", name: "7. Salir de la Zona Roja", icon: "🚨", desc: "Escapa de las zonas rojas circulares y rectangulares antes del láser." },
+      { id: "sinkingfloor", name: "8. El Suelo que se Hunde", icon: "🌋", desc: "4 suelos con casillas únicas: si está ocupada, ¡te empujan!" },
+      { id: "fakeglass", name: "9. Cristal Falso", icon: "🪟", desc: "Cruza el puente adivinando qué cristal resiste y cuál se rompe." },
+      { id: "staycircle", name: "10. No Salgas del Círculo", icon: "⭕", desc: "Empuja a tus rivales fuera del ring mientras el círculo se encoge." },
+      { id: "correctflag", name: "11. Bandera Correcta", icon: "🏁", desc: "Corre hacia la plataforma con la bandera proyectada arriba." },
+      { id: "territory", name: "12. Guerra de Territorios", icon: "🗺️", desc: "Pinta y conquista la mayor cantidad de territorio antes del corte." }
+    ];
 
-        // --- 2. DEFINICIÓN DE LOS 8 MINIJUEGOS ---
-        const MINIGAMES = [
-            {
-                id: 'simon',
-                name: 'Simón Dice',
-                icon: '🎨',
-                shortDesc: 'Obedece el color o dirección del comandante',
-                desc: 'El comandante ordena un color/dirección. Quien se equivoque de zona queda eliminado.'
-            },
-            {
-                id: 'chairs',
-                name: 'Sillas Musicales',
-                icon: '🪑',
-                shortDesc: 'Cuando pare la música, gana una silla',
-                desc: 'Giran al ritmo de la música. Al gritar ¡YA!, hay N-1 sillas. Uno cae por ronda.'
-            },
-            {
-                id: 'redlight',
-                name: 'Luz Roja, Luz Verde',
-                icon: '🚦',
-                shortDesc: 'Avanza en verde, congélate en rojo',
-                desc: 'Si te mueves durante la Luz Roja, ¡láser eliminado! El primero en cruzar la meta gana.'
-            },
-            {
-                id: 'carrace',
-                name: 'Carrera de Coches',
-                icon: '🏎️',
-                shortDesc: 'Turbos, obstáculos y sprint final',
-                desc: 'Cada país pilota su bólido con turbos y esquivando barreras. El 1º en la meta gana.'
-            },
-            {
-                id: 'hotpotato',
-                name: 'Patata Caliente',
-                icon: '💣',
-                shortDesc: 'Pasa la bomba antes de que explote',
-                desc: 'La bomba pasa rápido entre países con mecha impredecible. ¡BOOM al que la tenga!'
-            },
-            {
-                id: 'threeseconds',
-                name: '3 Segundos para Salir',
-                icon: '⏱️',
-                shortDesc: 'Corre al refugio antes de 0.0s',
-                desc: 'Tienes 3 segundos por ronda para entrar a las zonas seguras con cupo limitado.'
-            },
-            {
-                id: 'redzone',
-                name: 'Salir de la Zona Roja',
-                icon: '☢️',
-                shortDesc: 'Huye de los bombardeos láser',
-                desc: 'Aparecen zonas rojas de peligro en la arena. Sal antes del impacto para sobrevivir.'
-            },
-            {
-                id: 'sinkingfloor',
-                name: 'El Suelo que se Hunde',
-                icon: '🌋',
-                shortDesc: 'Salta antes de que la baldosa caiga a la lava',
-                desc: 'Las baldosas pasan de verde a amarillo y rojo antes de hundirse. ¡Último en pie gana!'
+    // =========================================================================
+    // 2. SISTEMA DE SONIDO SINTETIZADO (WEB AUDIO API) Y UTILIDADES
+    // =========================================================================
+    const Sound = {
+      enabled: true,
+      ctx: null,
+      tone(freq, dur = 0.12, type = "sine", vol = 0.08) {
+        if (!this.enabled) return;
+        try {
+          if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+          gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + dur);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start();
+          osc.stop(this.ctx.currentTime + dur);
+        } catch (e) {}
+      },
+      tick() { this.tone(540, 0.06, "triangle", 0.06); },
+      beep() { this.tone(720, 0.13, "sine", 0.09); },
+      warn() { this.tone(320, 0.18, "sawtooth", 0.08); },
+      boom() { this.tone(115, 0.35, "square", 0.11); },
+      win() {
+        [523, 659, 784, 1046].forEach((f, i) => {
+          setTimeout(() => this.tone(f, 0.22, "triangle", 0.1), i * 110);
+        });
+      }
+    };
+
+    const rand = (min, max) => Math.random() * (max - min) + min;
+    const randInt = (min, max) => Math.floor(rand(min, max + 1));
+    const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+    const getAlive = () => state.players.filter(p => p.alive);
+
+    function setTicker(msg) {
+      document.getElementById("eventTicker").textContent = msg;
+    }
+
+    function updateCounters() {
+      const alive = getAlive().length;
+      document.getElementById("aliveCounter").textContent = `${alive} / ${state.players.length}`;
+      document.getElementById("roundCounter").textContent = `${state.round}`;
+    }
+
+    function spawnExplosion(x, y, color = "#f43f5e", count = 16) {
+      for (let i = 0; i < count; i++) {
+        const a = rand(0, Math.PI * 2);
+        const s = rand(40, 170);
+        state.particles.push({
+          x, y,
+          vx: Math.cos(a) * s,
+          vy: Math.sin(a) * s,
+          life: rand(0.35, 0.7),
+          maxLife: 0.7,
+          color,
+          size: rand(3, 6)
+        });
+      }
+    }
+
+    function spawnConfetti() {
+      const colors = ["#facc15", "#38bdf8", "#4ade80", "#f472b6", "#fb923c", "#a78bfa"];
+      for (let i = 0; i < 110; i++) {
+        state.confetti.push({
+          x: rand(0, W),
+          y: rand(-H * 0.4, 0),
+          vx: rand(-90, 90),
+          vy: rand(40, 180),
+          rot: rand(0, Math.PI * 2),
+          vRot: rand(-6, 6),
+          size: rand(7, 13),
+          color: colors[i % colors.length],
+          life: rand(2.5, 4.5)
+        });
+      }
+    }
+
+    function addFloat(x, y, text, color = "#ffffff") {
+      state.floatTexts.push({ x, y, text, color, vy: -32, life: 0.85 });
+    }
+
+    function finishWithWinner(winner) {
+      if (state.finished) return;
+      state.finished = true;
+      state.running = false;
+      updateCounters();
+      Sound.win();
+      spawnConfetti();
+
+      document.getElementById("winnerFlag").textContent = winner.flag;
+      document.getElementById("winnerName").textContent = winner.name;
+      document.getElementById("winnerGameText").textContent = `Campeón en ${state.currentGame.name} (${state.players.length} países)`;
+      document.getElementById("winnerModal").classList.remove("hidden");
+
+      state.champions.unshift({
+        flag: winner.flag,
+        name: winner.name,
+        game: state.currentGame.name,
+        count: state.players.length
+      });
+      renderChampions();
+      setTicker(`👑 ¡${winner.flag} ${winner.name} es el ÚNICO GANADOR de ${state.currentGame.name}!`);
+    }
+
+    function eliminatePlayer(p, reason = "Eliminado") {
+      if (!p || !p.alive || state.finished) return;
+      p.alive = false;
+      spawnExplosion(p.x, p.y, "#f43f5e", 14);
+      setTicker(`💥 ${p.flag} ${p.name} eliminado (${reason})`);
+      updateCounters();
+
+      const alive = getAlive();
+      if (alive.length === 1) {
+        finishWithWinner(alive[0]);
+      } else if (alive.length === 0) {
+        finishWithWinner(p);
+      }
+    }
+
+    function drawCountry(p) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = p.flash > 0 ? "#ffffff" : p.color;
+      ctx.fill();
+      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = "#ffffff";
+      ctx.stroke();
+
+      ctx.font = `${Math.max(13, Math.round(p.r * 1.15))}px sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(p.flag, p.x, p.y + 1);
+
+      if (state.players.length <= 24) {
+        ctx.font = "700 10px Inter, sans-serif";
+        ctx.fillStyle = "rgba(248, 250, 252, 0.92)";
+        ctx.fillText(p.name, p.x, p.y + p.r + 10);
+      }
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 5. MOTORES DE LOS 12 MINIJUEGOS
+    // =========================================================================
+    const Engines = {
+      // 1. SIMÓN DICE
+      simon: {
+        init() {
+          const pads = [
+            { id: 0, name: "ROJO", color: "#dc2626", light: "#fca5a5" },
+            { id: 1, name: "AZUL", color: "#2563eb", light: "#93c5fd" },
+            { id: 2, name: "VERDE", color: "#16a34a", light: "#86efac" },
+            { id: 3, name: "AMARILLO", color: "#ca8a04", light: "#fde047" }
+          ];
+          state.players.forEach(p => {
+            p.x = W * 0.5 + rand(-110, 110);
+            p.y = H * 0.56 + rand(-80, 80);
+          });
+          state.gameData = {
+            pads,
+            targetPad: pads[0],
+            phase: "MOVE",
+            timer: 2.3
+          };
+          this.nextOrder();
+        },
+        getPadRects() {
+          const padTop = 66, padBottom = 18, padSide = 24, gap = 14;
+          const pw = (W - padSide * 2 - gap) / 2;
+          const ph = (H - padTop - padBottom - gap) / 2;
+          return state.gameData.pads.map((pad, idx) => ({
+            ...pad,
+            x: padSide + (idx % 2) * (pw + gap),
+            y: padTop + Math.floor(idx / 2) * (ph + gap),
+            w: pw,
+            h: ph
+          }));
+        },
+        nextOrder() {
+          const d = state.gameData;
+          const rects = this.getPadRects();
+          const chosen = rects[randInt(0, 3)];
+          d.targetPad = chosen;
+          const alive = getAlive();
+          const failN = Math.max(1, Math.min(alive.length - 1, Math.ceil(alive.length * 0.25)));
+          const failIds = new Set([...alive].sort(() => Math.random() - 0.5).slice(0, failN).map(p => p.id));
+
+          alive.forEach(p => {
+            if (failIds.has(p.id)) {
+              const wrong = rects.filter(r => r.id !== chosen.id)[randInt(0, 2)];
+              p.obeyed = false;
+              p.tx = wrong.x + rand(28, wrong.w - 28);
+              p.ty = wrong.y + rand(28, wrong.h - 28);
+            } else {
+              p.obeyed = true;
+              p.tx = chosen.x + rand(28, chosen.w - 28);
+              p.ty = chosen.y + rand(28, chosen.h - 28);
             }
-        ];
-
-        // --- 3. SISTEMA DE SONIDO SINTETIZADO (WEB AUDIO API) ---
-        class SoundFX {
-            constructor() {
-                this.enabled = true;
-                this.ctx = null;
-            }
-            init() {
-                if (!this.ctx) {
-                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-                    if (AudioCtx) this.ctx = new AudioCtx();
-                }
-                if (this.ctx && this.ctx.state === 'suspended') {
-                    this.ctx.resume();
-                }
-            }
-            playTone(freq, type = 'sine', duration = 0.12, vol = 0.12, slideTo = null) {
-                if (!this.enabled) return;
-                try {
-                    this.init();
-                    if (!this.ctx) return;
-                    const osc = this.ctx.createOscillator();
-                    const gain = this.ctx.createGain();
-                    osc.type = type;
-                    osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
-                    if (slideTo) {
-                        osc.frequency.exponentialRampToValueAtTime(slideTo, this.ctx.currentTime + duration);
-                    }
-                    gain.gain.setValueAtTime(vol, this.ctx.currentTime);
-                    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
-                    osc.connect(gain);
-                    gain.connect(this.ctx.destination);
-                    osc.start();
-                    osc.stop(this.ctx.currentTime + duration);
-                } catch (e) { /* Ignorar bloqueo de audio */ }
-            }
-            tick() { this.playTone(620, 'triangle', 0.05, 0.07); }
-            beep() { this.playTone(880, 'sine', 0.1, 0.1); }
-            warn() { this.playTone(320, 'sawtooth', 0.18, 0.1, 180); }
-            elim() { this.playTone(220, 'sawtooth', 0.35, 0.16, 55); }
-            boom() { this.playTone(110, 'square', 0.45, 0.2, 32); }
-            turbo() { this.playTone(440, 'triangle', 0.2, 0.09, 980); }
-            win() {
-                if (!this.enabled) return;
-                const notes = [523.25, 659.25, 783.99, 1046.50];
-                notes.forEach((n, idx) => {
-                    setTimeout(() => this.playTone(n, 'triangle', 0.25, 0.15), idx * 110);
-                });
-            }
-        }
-        const sfx = new SoundFX();
-
-        // --- 4. ESTADO GLOBAL DE LA APLICACIÓN ---
-        const canvas = document.getElementById('gameCanvas');
-        const ctx = canvas.getContext('2d');
-        const canvasWrapper = document.getElementById('canvasWrapper');
-
-        const state = {
-            currentGame: null,
-            phase: 'IDLE', // IDLE, SPINNING, PLAYING, GAMEOVER
-            speedMultiplier: 1,
-            players: [],
-            particles: [],
-            floatingTexts: [],
-            leaderboard: {}, // { 'Colombia': { wins: 2, flag: '🇨🇴' } }
-            gameData: {},
-            lastTimestamp: 0,
-            winner: null,
-            rouletteInterval: null
-        };
-
-        // --- 5. AJUSTE RESPONSIVO DE CANVAS ---
-        function resizeCanvas() {
-            const rect = canvasWrapper.getBoundingClientRect();
-            const dpr = Math.min(window.devicePixelRatio || 1, 2);
-            canvas.width = rect.width * dpr;
-            canvas.height = rect.height * dpr;
-            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        }
-        window.addEventListener('resize', resizeCanvas);
-
-        // --- 6. UTILIDADES DE PARTÍCULAS Y EFECTOS VISUALES ---
-        function spawnExplosion(x, y, color = '#ef4444', count = 24) {
-            for (let i = 0; i < count; i++) {
-                const angle = Math.random() * Math.PI * 2;
-                const speed = 60 + Math.random() * 200;
-                state.particles.push({
-                    x, y,
-                    vx: Math.cos(angle) * speed,
-                    vy: Math.sin(angle) * speed,
-                    size: 3 + Math.random() * 5,
-                    color: i % 2 === 0 ? color : '#facc15',
-                    life: 0.6 + Math.random() * 0.4,
-                    maxLife: 1.0,
-                    gravity: 120
-                });
-            }
-        }
-
-        function spawnConfetti(width, height) {
-            const colors = ['#facc15', '#38bdf8', '#f43f5e', '#4ade80', '#a855f7', '#fb923c'];
-            for (let i = 0; i < 90; i++) {
-                state.particles.push({
-                    x: width * 0.5 + (Math.random() - 0.5) * 200,
-                    y: height * 0.45,
-                    vx: (Math.random() - 0.5) * 480,
-                    vy: -150 - Math.random() * 320,
-                    size: 5 + Math.random() * 6,
-                    color: colors[Math.floor(Math.random() * colors.length)],
-                    life: 2.2 + Math.random() * 1.2,
-                    maxLife: 3.4,
-                    gravity: 260,
-                    isConfetti: true,
-                    rot: Math.random() * Math.PI
-                });
-            }
-        }
-
-        function addFloatingText(x, y, text, color = '#ffffff') {
-            state.floatingTexts.push({
-                x, y, text, color,
-                life: 1.1,
-                vy: -38
+          });
+        },
+        update(dt) {
+          const d = state.gameData;
+          d.timer -= dt;
+          if (d.phase === "MOVE") {
+            getAlive().forEach(p => {
+              p.x += (p.tx - p.x) * Math.min(1, dt * 4.5);
+              p.y += (p.ty - p.y) * Math.min(1, dt * 4.5);
             });
-        }
-
-        function logEvent(htmlText) {
-            document.getElementById('eventTicker').innerHTML = htmlText;
-        }
-
-        // --- 7. GESTIÓN DE PARTICIPANTES Y ELIMINACIONES ---
-        function pickRandomCountries(count) {
-            const shuffled = [...COUNTRIES_POOL].sort(() => Math.random() - 0.5);
-            return shuffled.slice(0, count).map((c, index) => ({
-                ...c,
-                id: index,
-                alive: true,
-                elimOrder: 0,
-                x: 100,
-                y: 100,
-                vx: 0,
-                vy: 0,
-                targetX: 100,
-                targetY: 100,
-                radius: count > 16 ? 15 : 19,
-                speed: 95 + Math.random() * 45,
-                reactionSkill: 0.35 + Math.random() * 0.65,
-                flash: 0
-            }));
-        }
-
-        function eliminatePlayer(player, reason = 'Eliminado') {
-            if (!player || !player.alive || state.phase !== 'PLAYING') return;
-            const aliveBefore = state.players.filter(p => p.alive);
-            if (aliveBefore.length <= 1) return; // Nunca eliminar al último
-
-            player.alive = false;
-            player.elimOrder = aliveBefore.length;
-            sfx.elim();
-            spawnExplosion(player.x, player.y, player.color, 26);
-            addFloatingText(player.x, player.y - 16, `❌ ${player.name}`, '#fda4af');
-            logEvent(`<span class="text-rose-400 font-bold">❌ ${player.flag} ${player.name}</span> eliminado (${reason})`);
-            updateRosterUI();
-
-            // Verificar si solo queda 1 ganador
-            const remaining = state.players.filter(p => p.alive);
-            if (remaining.length === 1) {
-                declareWinner(remaining[0]);
+            if (d.timer <= 0) {
+              d.phase = "CHECK";
+              d.timer = 1.0;
+              getAlive().forEach(p => {
+                if (!p.obeyed) eliminatePlayer(p, `No fue al cuadro ${d.targetPad.name}`);
+              });
             }
-        }
-
-        function declareWinner(winnerPlayer) {
-            if (state.phase === 'GAMEOVER') return;
-            state.phase = 'GAMEOVER';
-            state.winner = winnerPlayer;
-
-            const rect = canvasWrapper.getBoundingClientRect();
-            spawnConfetti(rect.width, rect.height);
-            sfx.win();
-
-            // Actualizar marcador global de la sesión
-            if (!state.leaderboard[winnerPlayer.name]) {
-                state.leaderboard[winnerPlayer.name] = { wins: 0, flag: winnerPlayer.flag };
-            }
-            state.leaderboard[winnerPlayer.name].wins += 1;
-            updateLeaderboardUI();
-            updateRosterUI();
-
-            document.getElementById('statusText').textContent = '¡FINALIZADO!';
-            document.getElementById('statusText').className = 'text-sm font-extrabold text-emerald-400';
-            logEvent(`👑 <span class="text-amber-300 font-bold">${winnerPlayer.flag} ${winnerPlayer.name}</span> es el ÚNICO GANADOR de ${state.currentGame.name}!`);
-
-            // Mostrar Banner de Victoria tras breve pausa para ver el golpe final
-            setTimeout(() => {
-                if (state.phase !== 'GAMEOVER') return;
-                document.getElementById('winnerFlag').textContent = winnerPlayer.flag;
-                document.getElementById('winnerName').textContent = winnerPlayer.name;
-                document.getElementById('winnerGameLabel').textContent = `Único ganador en: ${state.currentGame.icon} ${state.currentGame.name}`;
-                document.getElementById('winnerOverlay').classList.remove('hidden');
-            }, 950);
-        }
-
-        // --- 8. DIBUJO DE COUNTRYBALLS (PAÍSES EN ARENA) ---
-        function drawCountryBall(p, time) {
-            if (!p.alive) return;
-            ctx.save();
-            ctx.translate(p.x, p.y);
-
-            // Sombra en el suelo
-            ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+          } else if (d.timer <= 0 && getAlive().length > 1) {
+            state.round++;
+            updateCounters();
+            d.phase = "MOVE";
+            d.timer = 2.1;
+            this.nextOrder();
+            Sound.beep();
+          }
+        },
+        draw() {
+          const d = state.gameData;
+          ctx.fillStyle = "#090d16";
+          ctx.fillRect(0, 0, W, H);
+          const rects = this.getPadRects();
+          rects.forEach(r => {
+            const active = d.targetPad && r.id === d.targetPad.id;
+            ctx.fillStyle = r.color + (active ? "88" : "33");
+            ctx.strokeStyle = active ? r.light : r.color;
+            ctx.lineWidth = active ? 3.5 : 2;
             ctx.beginPath();
-            ctx.ellipse(0, p.radius * 0.85, p.radius * 0.85, p.radius * 0.35, 0, 0, Math.PI * 2);
+            ctx.roundRect(r.x, r.y, r.w, r.h, 14);
             ctx.fill();
-
-            // Cuerpo circular con borde del color del país
-            ctx.beginPath();
-            ctx.arc(0, 0, p.radius, 0, Math.PI * 2);
-            ctx.fillStyle = p.color;
-            ctx.fill();
-            ctx.lineWidth = 3;
-            ctx.strokeStyle = p.flash > 0 ? '#ffffff' : p.border;
             ctx.stroke();
 
-            // Emoji de bandera centrado
-            ctx.font = `${Math.round(p.radius * 1.25)}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText(p.flag, 0, 1);
+            ctx.fillStyle = "rgba(255,255,255,0.22)";
+            ctx.font = "800 13px Inter, sans-serif";
+            ctx.textAlign = "left";
+            ctx.fillText(r.name, r.x + 12, r.y + 20);
+          });
 
-            // Etiqueta de nombre compacta debajo
-            ctx.font = '700 10px Inter, sans-serif';
-            const labelWidth = ctx.measureText(p.name).width + 8;
-            ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
-            ctx.beginPath();
-            ctx.roundRect(-labelWidth / 2, p.radius + 3, labelWidth, 14, 4);
-            ctx.fill();
-
-            ctx.fillStyle = '#f8fafc';
-            ctx.fillText(p.name, 0, p.radius + 10);
-
-            ctx.restore();
+          ctx.fillStyle = "#1e1b4b";
+          ctx.beginPath();
+          ctx.roundRect(W * 0.5 - 175, 12, 350, 42, 12);
+          ctx.fill();
+          ctx.fillStyle = d.targetPad ? d.targetPad.light : "#ffffff";
+          ctx.font = "800 16px Fredoka, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(`🎨 SIMÓN DICE: VE AL ${d.targetPad?.name || ""}`, W * 0.5, 38);
         }
-
-        // --- 9. LÓGICA DE LOS 8 MINIJUEGOS ---
-        const GameEngines = {
-            // =========================================================================
-            // 1. SIMÓN DICE
-            // =========================================================================
-            simon: {
-                init(w, h) {
-                    const zones = [
-                        { id: 0, name: 'ROJO (ARRIBA)', color: '#ef4444', bg: 'rgba(239,68,68,0.22)', x: w * 0.5, y: h * 0.30 },
-                        { id: 1, name: 'AZUL (DERECHA)', color: '#3b82f6', bg: 'rgba(59,130,246,0.22)', x: w * 0.78, y: h * 0.58 },
-                        { id: 2, name: 'VERDE (ABAJO)', color: '#22c55e', bg: 'rgba(34,197,94,0.22)', x: w * 0.5, y: h * 0.82 },
-                        { id: 3, name: 'AMARILLO (IZQ)', color: '#eab308', bg: 'rgba(234,179,8,0.22)', x: w * 0.22, y: h * 0.58 }
-                    ];
-                    state.players.forEach(p => {
-                        p.x = w * 0.5 + (Math.random() - 0.5) * 140;
-                        p.y = h * 0.58 + (Math.random() - 0.5) * 100;
-                        p.chosenZone = 0;
-                    });
-                    state.gameData = {
-                        zones,
-                        round: 1,
-                        phase: 'SHOW', // SHOW, MOVE, JUDGE
-                        timer: 1.4,
-                        commandZone: zones[Math.floor(Math.random() * 4)],
-                        saysSimon: true
-                    };
-                },
-                update(dt, w, h) {
-                    const d = state.gameData;
-                    d.timer -= dt;
-
-                    if (d.phase === 'SHOW' && d.timer <= 0) {
-                        d.phase = 'MOVE';
-                        d.timer = 2.4;
-                        sfx.beep();
-                        const alive = state.players.filter(p => p.alive);
-                        // Decidir quiénes fallan esta ronda (al menos 1, máximo 35%)
-                        const maxFail = Math.max(1, Math.min(alive.length - 1, Math.ceil(alive.length * 0.28)));
-                        const shuffled = [...alive].sort(() => Math.random() - 0.5);
-                        const failSet = new Set(shuffled.slice(0, maxFail).map(p => p.id));
-
-                        alive.forEach(p => {
-                            if (failSet.has(p.id)) {
-                                // Elige una zona equivocada
-                                const wrongZones = d.zones.filter(z => z.id !== d.commandZone.id);
-                                p.chosenZone = wrongZones[Math.floor(Math.random() * wrongZones.length)].id;
-                            } else {
-                                p.chosenZone = d.commandZone.id;
-                            }
-                            const z = d.zones[p.chosenZone];
-                            p.targetX = z.x + (Math.random() - 0.5) * 65;
-                            p.targetY = z.y + (Math.random() - 0.5) * 45;
-                        });
-                    } else if (d.phase === 'MOVE') {
-                        state.players.forEach(p => {
-                            if (!p.alive) return;
-                            p.x += (p.targetX - p.x) * Math.min(1, dt * 4.5);
-                            p.y += (p.targetY - p.y) * Math.min(1, dt * 4.5);
-                        });
-                        if (d.timer <= 0) {
-                            d.phase = 'JUDGE';
-                            d.timer = 1.2;
-                            const alive = state.players.filter(p => p.alive);
-                            alive.forEach(p => {
-                                if (p.chosenZone !== d.commandZone.id) {
-                                    eliminatePlayer(p, `Fue al color equivocado en Ronda ${d.round}`);
-                                }
-                            });
-                        }
-                    } else if (d.phase === 'JUDGE' && d.timer <= 0) {
-                        d.round++;
-                        d.phase = 'SHOW';
-                        d.timer = 1.2;
-                        d.commandZone = d.zones[Math.floor(Math.random() * 4)];
-                        sfx.tick();
-                    }
-                },
-                draw(w, h) {
-                    const d = state.gameData;
-                    // Fondo arena
-                    ctx.fillStyle = '#0f172a';
-                    ctx.fillRect(0, 0, w, h);
-
-                    // Dibujar las 4 plataformas de color
-                    d.zones.forEach(z => {
-                        const isTarget = d.phase === 'JUDGE' && z.id === d.commandZone.id;
-                        ctx.fillStyle = z.bg;
-                        ctx.strokeStyle = isTarget ? '#ffffff' : z.color;
-                        ctx.lineWidth = isTarget ? 4 : 2;
-                        ctx.beginPath();
-                        ctx.roundRect(z.x - 68, z.y - 42, 136, 84, 16);
-                        ctx.fill();
-                        ctx.stroke();
-
-                        ctx.fillStyle = z.color;
-                        ctx.font = '800 11px Inter, sans-serif';
-                        ctx.textAlign = 'center';
-                        ctx.fillText(z.name, z.x, z.y - 26);
-                    });
-
-                    // Comandante Simón en la parte superior
-                    ctx.fillStyle = '#1e293b';
-                    ctx.strokeStyle = d.commandZone.color;
-                    ctx.lineWidth = 3;
-                    ctx.beginPath();
-                    ctx.roundRect(w * 0.5 - 155, 12, 310, 62, 16);
-                    ctx.fill();
-                    ctx.stroke();
-
-                    ctx.fillStyle = '#94a3b8';
-                    ctx.font = '700 11px Inter, sans-serif';
-                    ctx.textAlign = 'center';
-                    ctx.fillText(`RONDA ${d.round} • 🫡 COMANDANTE SIMÓN DICE:`, w * 0.5, 30);
-
-                    ctx.fillStyle = d.commandZone.color;
-                    ctx.font = '800 18px Fredoka, sans-serif';
-                    ctx.fillText(`¡VE AL ${d.commandZone.name}!`, w * 0.5, 55);
-                }
-            },
-
-            // =========================================================================
-            // 2. SILLAS MUSICALES
-            // =========================================================================
-            chairs: {
-                init(w, h) {
-                    const aliveCount = state.players.length;
-                    state.gameData = {
-                        phase: 'MUSIC', // MUSIC, SCRAMBLE, ELIM
-                        timer: 2.8 + Math.random() * 1.8,
-                        angleOffset: 0,
-                        chairs: [],
-                        round: 1
-                    };
-                    this.setupRound(w, h, aliveCount);
-                },
-                setupRound(w, h, aliveCount) {
-                    const chairCount = Math.max(1, aliveCount - 1);
-                    const cx = w * 0.5;
-                    const cy = h * 0.53;
-                    const chairRadius = Math.min(w, h) * 0.22;
-                    const chairs = [];
-                    for (let i = 0; i < chairCount; i++) {
-                        const a = (i / chairCount) * Math.PI * 2;
-                        chairs.push({
-                            id: i,
-                            x: cx + Math.cos(a) * chairRadius,
-                            y: cy + Math.sin(a) * chairRadius,
-                            occupant: null
-                        });
-                    }
-                    state.gameData.chairs = chairs;
-                    const alive = state.players.filter(p => p.alive);
-                    alive.forEach((p, idx) => {
-                        p.orbitAngle = (idx / alive.length) * Math.PI * 2;
-                        p.assignedChair = null;
-                    });
-                },
-                update(dt, w, h) {
-                    const d = state.gameData;
-                    const cx = w * 0.5;
-                    const cy = h * 0.53;
-                    const walkRadius = Math.min(w, h) * 0.36;
-                    d.timer -= dt;
-
-                    if (d.phase === 'MUSIC') {
-                        d.angleOffset += dt * 2.4;
-                        if (Math.random() < dt * 4) sfx.tick();
-                        const alive = state.players.filter(p => p.alive);
-                        alive.forEach((p, i) => {
-                            const a = d.angleOffset + (i / alive.length) * Math.PI * 2;
-                            p.x = cx + Math.cos(a) * walkRadius;
-                            p.y = cy + Math.sin(a) * walkRadius;
-                        });
-
-                        if (d.timer <= 0) {
-                            d.phase = 'SCRAMBLE';
-                            d.timer = 1.6;
-                            sfx.beep();
-                            // Asignar sillas a N-1 países aleatorios
-                            const aliveShuffled = [...alive].sort(() => Math.random() - 0.5);
-                            d.chairs.forEach((chair, idx) => {
-                                if (aliveShuffled[idx]) {
-                                    chair.occupant = aliveShuffled[idx];
-                                    aliveShuffled[idx].assignedChair = chair;
-                                }
-                            });
-                        }
-                    } else if (d.phase === 'SCRAMBLE') {
-                        const alive = state.players.filter(p => p.alive);
-                        alive.forEach(p => {
-                            if (p.assignedChair) {
-                                p.x += (p.assignedChair.x - p.x) * Math.min(1, dt * 7);
-                                p.y += (p.assignedChair.y - p.y) * Math.min(1, dt * 7);
-                            } else {
-                                // El que se queda sin silla duda en el borde
-                                p.x += (cx - p.x) * dt * 0.5;
-                                p.y += (cy - p.y) * dt * 0.5;
-                            }
-                        });
-
-                        if (d.timer <= 0) {
-                            const loser = alive.find(p => !p.assignedChair);
-                            if (loser) {
-                                eliminatePlayer(loser, 'Se quedó sin silla');
-                            }
-                            const stillAlive = state.players.filter(p => p.alive);
-                            if (stillAlive.length > 1) {
-                                d.round++;
-                                d.phase = 'MUSIC';
-                                d.timer = 2.2 + Math.random() * 1.5;
-                                this.setupRound(w, h, stillAlive.length);
-                            }
-                        }
-                    }
-                },
-                draw(w, h) {
-                    const d = state.gameData;
-                    const cx = w * 0.5;
-                    const cy = h * 0.53;
-
-                    // Pista de baile circular
-                    ctx.fillStyle = '#111827';
-                    ctx.fillRect(0, 0, w, h);
-
-                    ctx.beginPath();
-                    ctx.arc(cx, cy, Math.min(w, h) * 0.41, 0, Math.PI * 2);
-                    ctx.fillStyle = d.phase === 'MUSIC' ? 'rgba(99, 102, 241, 0.14)' : 'rgba(244, 63, 94, 0.16)';
-                    ctx.fill();
-                    ctx.lineWidth = 3;
-                    ctx.strokeStyle = d.phase === 'MUSIC' ? '#818cf8' : '#fb7185';
-                    ctx.stroke();
-
-                    // Dibujar Sillas
-                    d.chairs.forEach(chair => {
-                        ctx.fillStyle = chair.occupant ? '#10b981' : '#f59e0b';
-                        ctx.beginPath();
-                        ctx.roundRect(chair.x - 14, chair.y - 14, 28, 28, 7);
-                        ctx.fill();
-                        ctx.font = '16px sans-serif';
-                        ctx.textAlign = 'center';
-                        ctx.textBaseline = 'middle';
-                        ctx.fillText('🪑', chair.x, chair.y);
-                    });
-
-                    // Cartel superior de música
-                    ctx.fillStyle = d.phase === 'MUSIC' ? '#4f46e5' : '#e11d48';
-                    ctx.beginPath();
-                    ctx.roundRect(w * 0.5 - 140, 12, 280, 42, 12);
-                    ctx.fill();
-                    ctx.fillStyle = '#ffffff';
-                    ctx.font = '800 16px Fredoka, sans-serif';
-                    ctx.textAlign = 'center';
-                    ctx.fillText(
-                        d.phase === 'MUSIC' ? `🎵 MÚSICA SONANDO... (${d.chairs.length} sillas)` : '🛑 ¡PARÓ LA MÚSICA! ¡SIÉNTENSE!',
-                        w * 0.5, 34
-                    );
-                }
-            },
-
-            // =========================================================================
-            // 3. LUZ ROJA, LUZ VERDE
-            // =========================================================================
-            redlight: {
-                init(w, h) {
-                    const startX = 65;
-                    const finishX = w - 75;
-                    const count = state.players.length;
-                    state.players.forEach((p, idx) => {
-                        p.x = startX;
-                        p.y = 85 + ((h - 125) / Math.max(1, count - 1)) * idx;
-                        if (count === 1) p.y = h * 0.5;
-                        p.baseSpeed = 52 + Math.random() * 28;
-                        p.nervousness = Math.random(); // Probabilidad de resbalar en rojo
-                        p.movingInRed = false;
-                    });
-                    state.gameData = {
-                        light: 'GREEN', // GREEN, YELLOW, RED
-                        timer: 2.4,
-                        startX,
-                        finishX,
-                        lasers: []
-                    };
-                },
-                update(dt, w, h) {
-                    const d = state.gameData;
-                    d.finishX = w - 75;
-                    d.timer -= dt;
-
-                    // Actualizar láseres visuales
-                    d.lasers = d.lasers.filter(l => {
-                        l.life -= dt;
-                        return l.life > 0;
-                    });
-
-                    if (d.light === 'GREEN') {
-                        state.players.forEach(p => {
-                            if (!p.alive) return;
-                            p.x += p.baseSpeed * (0.85 + Math.random() * 0.35) * dt;
-                            if (p.x >= d.finishX) {
-                                // El primero en cruzar gana: eliminar a los demás
-                                state.players.forEach(other => {
-                                    if (other.id !== p.id && other.alive) {
-                                        other.alive = false;
-                                    }
-                                });
-                                updateRosterUI();
-                                declareWinner(p);
-                            }
-                        });
-                        if (d.timer <= 0 && state.phase === 'PLAYING') {
-                            d.light = 'RED';
-                            d.timer = 1.8;
-                            sfx.warn();
-                            // Elegir 1 o 2 países que no alcanzan a frenar
-                            const alive = state.players.filter(p => p.alive);
-                            if (alive.length > 1) {
-                                const slipCount = alive.length > 6 ? 2 : 1;
-                                const victims = [...alive].sort(() => Math.random() - 0.5).slice(0, slipCount);
-                                victims.forEach(v => v.movingInRed = true);
-                            }
-                        }
-                    } else if (d.light === 'RED') {
-                        state.players.forEach(p => {
-                            if (!p.alive) return;
-                            if (p.movingInRed) {
-                                p.x += 22 * dt;
-                                if (d.timer < 1.1) {
-                                    p.movingInRed = false;
-                                    d.lasers.push({ x: p.x, y: p.y, life: 0.45 });
-                                    eliminatePlayer(p, 'Se movió en Luz Roja');
-                                }
-                            }
-                        });
-                        if (d.timer <= 0 && state.phase === 'PLAYING') {
-                            d.light = 'GREEN';
-                            d.timer = 1.9 + Math.random() * 1.3;
-                            sfx.beep();
-                        }
-                    }
-                },
-                draw(w, h) {
-                    const d = state.gameData;
-                    ctx.fillStyle = '#1e1b2e';
-                    ctx.fillRect(0, 0, w, h);
-
-                    // Líneas de salida y meta
-                    ctx.strokeStyle = '#64748b';
-                    ctx.setLineDash([6, 6]);
-                    ctx.beginPath();
-                    ctx.moveTo(d.startX, 65);
-                    ctx.lineTo(d.startX, h - 25);
-                    ctx.stroke();
-                    ctx.setLineDash([]);
-
-                    // Línea de Meta a cuadros
-                    ctx.fillStyle = '#facc15';
-                    ctx.fillRect(d.finishX, 65, 8, h - 90);
-                    ctx.fillStyle = '#fef08a';
-                    ctx.font = '800 11px Inter, sans-serif';
-                    ctx.textAlign = 'center';
-                    ctx.fillText('META', d.finishX + 4, 58);
-
-                    // Semáforo / Muñeca en la parte superior
-                    const isGreen = d.light === 'GREEN';
-                    ctx.fillStyle = isGreen ? '#15803d' : '#b91c1c';
-                    ctx.beginPath();
-                    ctx.roundRect(w * 0.5 - 135, 10, 270, 44, 14);
-                    ctx.fill();
-
-                    ctx.fillStyle = '#ffffff';
-                    ctx.font = '800 17px Fredoka, sans-serif';
-                    ctx.fillText(isGreen ? '🟢 ¡LUZ VERDE! CORRE' : '🔴 ¡LUZ ROJA! QUIETOS', w * 0.5, 33);
-
-                    // Rayos láser de eliminación
-                    d.lasers.forEach(l => {
-                        ctx.strokeStyle = '#ff1e56';
-                        ctx.lineWidth = 4;
-                        ctx.beginPath();
-                        ctx.moveTo(w - 40, 32);
-                        ctx.lineTo(l.x, l.y);
-                        ctx.stroke();
-                    });
-                }
-            },
-
-            // =========================================================================
-            // 4. CARRERA DE COCHES
-            // =========================================================================
-            carrace: {
-                init(w, h) {
-                    const startX = 70;
-                    const finishX = w - 70;
-                    const count = state.players.length;
-                    state.players.forEach((p, idx) => {
-                        p.x = startX;
-                        p.y = 75 + ((h - 105) / Math.max(1, count - 1)) * idx;
-                        if (count === 1) p.y = h * 0.5;
-                        p.carSpeed = 68 + Math.random() * 25;
-                        p.turboTimer = 0;
-                    });
-                    // Generar almohadillas turbo en la pista
-                    const turbos = [];
-                    for (let i = 0; i < 10; i++) {
-                        turbos.push({
-                            x: startX + 90 + Math.random() * (finishX - startX - 180),
-                            y: 75 + Math.random() * (h - 105)
-                        });
-                    }
-                    state.gameData = { startX, finishX, turbos };
-                },
-                update(dt, w, h) {
-                    const d = state.gameData;
-                    d.finishX = w - 70;
-
-                    state.players.forEach(p => {
-                        if (!p.alive) return;
-                        // Variación dinámica de velocidad y turbos aleatorios
-                        if (Math.random() < dt * 0.7) {
-                            p.turboTimer = 0.65;
-                            sfx.turbo();
-                            addFloatingText(p.x, p.y - 14, '⚡TURBO', '#38bdf8');
-                        }
-                        if (p.turboTimer > 0) p.turboTimer -= dt;
-
-                        const mult = p.turboTimer > 0 ? 1.75 : (0.75 + Math.random() * 0.55);
-                        p.x += p.carSpeed * mult * dt;
-
-                        if (p.x >= d.finishX && state.phase === 'PLAYING') {
-                            // El 1º en cruzar gana
-                            state.players.forEach(other => {
-                                if (other.id !== p.id) other.alive = false;
-                            });
-                            updateRosterUI();
-                            declareWinner(p);
-                        }
-                    });
-                },
-                draw(w, h) {
-                    const d = state.gameData;
-                    // Asfalto
-                    ctx.fillStyle = '#1e293b';
-                    ctx.fillRect(0, 0, w, h);
-
-                    // Carriles
-                    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
-                    ctx.setLineDash([14, 14]);
-                    state.players.forEach(p => {
-                        ctx.beginPath();
-                        ctx.moveTo(d.startX, p.y);
-                        ctx.lineTo(d.finishX, p.y);
-                        ctx.stroke();
-                    });
-                    ctx.setLineDash([]);
-
-                    // Turbos en pista
-                    d.turbos.forEach(t => {
-                        ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
-                        ctx.beginPath();
-                        ctx.roundRect(t.x - 10, t.y - 6, 20, 12, 4);
-                        ctx.fill();
-                    });
-
-                    // Meta a cuadros
-                    for (let y = 55; y < h - 20; y += 14) {
-                        ctx.fillStyle = (Math.floor(y / 14) % 2 === 0) ? '#ffffff' : '#0f172a';
-                        ctx.fillRect(d.finishX, y, 12, 14);
-                    }
-
-                    // Encabezado
-                    ctx.fillStyle = '#0f172a';
-                    ctx.fillRect(0, 0, w, 46);
-                    ctx.fillStyle = '#facc15';
-                    ctx.font = '800 16px Fredoka, sans-serif';
-                    ctx.textAlign = 'center';
-                    ctx.fillText('🏁 GRAN PREMIO DE PAÍSES — EL 1º EN LA META GANA', w * 0.5, 28);
-
-                    // Dibujar coche + bandera de cada país
-                    state.players.forEach(p => {
-                        if (!p.alive) return;
-                        ctx.save();
-                        ctx.translate(p.x, p.y);
-
-                        // Chasis del coche
-                        ctx.fillStyle = p.color;
-                        ctx.strokeStyle = '#ffffff';
-                        ctx.lineWidth = 2;
-                        ctx.beginPath();
-                        ctx.roundRect(-20, -11, 40, 22, 7);
-                        ctx.fill();
-                        ctx.stroke();
-
-                        // Ruedas
-                        ctx.fillStyle = '#090d16';
-                        ctx.fillRect(-15, -14, 9, 4);
-                        ctx.fillRect(6, -14, 9, 4);
-                        ctx.fillRect(-15, 10, 9, 4);
-                        ctx.fillRect(6, 10, 9, 4);
-
-                        // Llama de turbo
-                        if (p.turboTimer > 0) {
-                            ctx.fillStyle = '#38bdf8';
-                            ctx.beginPath();
-                            ctx.moveTo(-20, -5);
-                            ctx.lineTo(-34 - Math.random() * 8, 0);
-                            ctx.lineTo(-20, 5);
-                            ctx.fill();
-                        }
-
-                        // Bandera piloto
-                        ctx.font = '16px sans-serif';
-                        ctx.textAlign = 'center';
-                        ctx.textBaseline = 'middle';
-                        ctx.fillText(p.flag, 0, 1);
-
-                        ctx.restore();
-                    });
-                },
-                customDrawPlayers: true
-            },
-
-            // =========================================================================
-            // 5. PATATA CALIENTE (BOMBA)
-            // =========================================================================
-            hotpotato: {
-                init(w, h) {
-                    const alive = state.players;
-                    state.gameData = {
-                        holder: alive[Math.floor(Math.random() * alive.length)],
-                        bombTimer: 2.8 + Math.random() * 1.6,
-                        passCooldown: 0.45,
-                        bombX: w * 0.5,
-                        bombY: h * 0.5
-                    };
-                },
-                update(dt, w, h) {
-                    const d = state.gameData;
-                    const alive = state.players.filter(p => p.alive);
-                    if (alive.length <= 1) return;
-
-                    // Posicionar países en círculo dinámico
-                    const cx = w * 0.5;
-                    const cy = h * 0.54;
-                    const rad = Math.min(w, h) * 0.34;
-                    alive.forEach((p, idx) => {
-                        const a = (idx / alive.length) * Math.PI * 2 - Math.PI / 2;
-                        const tx = cx + Math.cos(a) * rad;
-                        const ty = cy + Math.sin(a) * rad;
-                        p.x += (tx - p.x) * Math.min(1, dt * 6);
-                        p.y += (ty - p.y) * Math.min(1, dt * 6);
-                    });
-
-                    if (!d.holder || !d.holder.alive) {
-                        d.holder = alive[Math.floor(Math.random() * alive.length)];
-                    }
-
-                    // Pasar la bomba rápidamente
-                    d.passCooldown -= dt;
-                    if (d.passCooldown <= 0 && alive.length > 1) {
-                        const others = alive.filter(p => p.id !== d.holder.id);
-                        d.holder = others[Math.floor(Math.random() * others.length)];
-                        d.passCooldown = 0.25 + Math.random() * 0.35;
-                        sfx.tick();
-                    }
-
-                    // Mover bomba hacia el portador actual
-                    d.bombX += (d.holder.x - d.bombX) * Math.min(1, dt * 16);
-                    d.bombY += (d.holder.y - 24 - d.bombY) * Math.min(1, dt * 16);
-
-                    // Mecha de la bomba
-                    d.bombTimer -= dt;
-                    if (d.bombTimer <= 0) {
-                        sfx.boom();
-                        const victim = d.holder;
-                        eliminatePlayer(victim, 'Le explotó la Patata Caliente');
-                        const rem = state.players.filter(p => p.alive);
-                        if (rem.length > 1) {
-                            d.holder = rem[Math.floor(Math.random() * rem.length)];
-                            d.bombTimer = 2.2 + Math.random() * 1.5;
-                        }
-                    }
-                },
-                draw(w, h) {
-                    const d = state.gameData;
-                    ctx.fillStyle = '#18122b';
-                    ctx.fillRect(0, 0, w, h);
-
-                    // Aro central de tensión
-                    ctx.beginPath();
-                    ctx.arc(w * 0.5, h * 0.54, Math.min(w, h) * 0.34, 0, Math.PI * 2);
-                    ctx.strokeStyle = 'rgba(251, 146, 60, 0.25)';
-                    ctx.lineWidth = 4;
-                    ctx.stroke();
-
-                    // Cartel superior
-                    ctx.fillStyle = '#9a3412';
-                    ctx.beginPath();
-                    ctx.roundRect(w * 0.5 - 145, 12, 290, 42, 12);
-                    ctx.fill();
-                    ctx.fillStyle = '#ffedd5';
-                    ctx.font = '800 16px Fredoka, sans-serif';
-                    ctx.textAlign = 'center';
-                    ctx.fillText(`💣 ¡PASA LA BOMBA! (${d.holder ? d.holder.name : ''})`, w * 0.5, 34);
-
-                    // Dibujar la bomba encendida
-                    if (d.holder && d.holder.alive) {
-                        const pulse = 1 + Math.sin(performance.now() * 0.025) * 0.2;
-                        ctx.save();
-                        ctx.translate(d.bombX, d.bombY);
-                        ctx.scale(pulse, pulse);
-                        ctx.font = '28px sans-serif';
-                        ctx.textAlign = 'center';
-                        ctx.textBaseline = 'middle';
-                        ctx.fillText('💣', 0, 0);
-                        ctx.restore();
-                    }
-                }
-            },
-
-            // =========================================================================
-            // 6. 3 SEGUNDOS PARA SALIR (REFUGIOS DE CUPO LIMITADO)
-            // =========================================================================
-            threeseconds: {
-                init(w, h) {
-                    state.players.forEach(p => {
-                        p.x = w * 0.5 + (Math.random() - 0.5) * (w * 0.6);
-                        p.y = h * 0.55 + (Math.random() - 0.5) * (h * 0.5);
-                    });
-                    state.gameData = {
-                        countdown: 3.0,
-                        shelters: [],
-                        round: 1
-                    };
-                    this.spawnShelters(w, h, state.players.length);
-                },
-                spawnShelters(w, h, aliveCount) {
-                    const totalSlots = Math.max(1, aliveCount - (aliveCount > 8 ? 2 : 1));
-                    const shelterCount = totalSlots >= 4 ? 2 : 1;
-                    const shelters = [];
-                    for (let i = 0; i < shelterCount; i++) {
-                        const cap = shelterCount === 1 ? totalSlots : (i === 0 ? Math.ceil(totalSlots / 2) : Math.floor(totalSlots / 2));
-                        shelters.push({
-                            x: shelterCount === 1 ? w * 0.5 : (i === 0 ? w * 0.28 : w * 0.72),
-                            y: h * 0.55 + (Math.random() - 0.5) * 90,
-                            radius: 42 + cap * 4,
-                            capacity: cap,
-                            occupants: []
-                        });
-                    }
-                    state.gameData.shelters = shelters;
-
-                    // Asignar objetivos a los países
-                    const alive = [...state.players.filter(p => p.alive)].sort(() => Math.random() - 0.5);
-                    let idx = 0;
-                    shelters.forEach(s => {
-                        for (let c = 0; c < s.capacity && idx < alive.length; c++) {
-                            const p = alive[idx++];
-                            p.targetShelter = s;
-                            const a = Math.random() * Math.PI * 2;
-                            const r = Math.random() * (s.radius * 0.55);
-                            p.targetX = s.x + Math.cos(a) * r;
-                            p.targetY = s.y + Math.sin(a) * r;
-                        }
-                    });
-                    // Quienes quedan sin cupo corren tarde o quedan fuera
-                    while (idx < alive.length) {
-                        const p = alive[idx++];
-                        p.targetShelter = null;
-                        p.targetX = w * 0.5 + (Math.random() - 0.5) * 180;
-                        p.targetY = h - 45;
-                    }
-                },
-                update(dt, w, h) {
-                    const d = state.gameData;
-                    const prevSec = Math.ceil(d.countdown);
-                    d.countdown -= dt;
-                    if (Math.ceil(d.countdown) < prevSec && d.countdown > 0) {
-                        sfx.tick();
-                    }
-
-                    state.players.forEach(p => {
-                        if (!p.alive) return;
-                        p.x += (p.targetX - p.x) * Math.min(1, dt * 3.2);
-                        p.y += (p.targetY - p.y) * Math.min(1, dt * 3.2);
-                    });
-
-                    if (d.countdown <= 0) {
-                        const alive = state.players.filter(p => p.alive);
-                        alive.forEach(p => {
-                            if (!p.targetShelter) {
-                                eliminatePlayer(p, 'No entró al refugio en 3 segundos');
-                            }
-                        });
-                        const rem = state.players.filter(p => p.alive);
-                        if (rem.length > 1) {
-                            d.round++;
-                            d.countdown = 3.0;
-                            this.spawnShelters(w, h, rem.length);
-                        }
-                    }
-                },
-                draw(w, h) {
-                    const d = state.gameData;
-                    ctx.fillStyle = '#0f172a';
-                    ctx.fillRect(0, 0, w, h);
-
-                    // Dibujar Refugios Seguros
-                    d.shelters.forEach(s => {
-                        ctx.beginPath();
-                        ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
-                        ctx.fillStyle = 'rgba(16, 185, 129, 0.22)';
-                        ctx.fill();
-                        ctx.lineWidth = 3;
-                        ctx.strokeStyle = '#10b981';
-                        ctx.stroke();
-
-                        ctx.fillStyle = '#6ee7b7';
-                        ctx.font = '800 12px Inter, sans-serif';
-                        ctx.textAlign = 'center';
-                        ctx.fillText(`🚪 SALIDA (Cupo: ${s.capacity})`, s.x, s.y - s.radius - 8);
-                    });
-
-                    // Reloj gigante de 3 segundos
-                    const sec = Math.max(0, d.countdown).toFixed(1);
-                    ctx.fillStyle = d.countdown < 1.0 ? '#e11d48' : '#0284c7';
-                    ctx.beginPath();
-                    ctx.roundRect(w * 0.5 - 135, 12, 270, 44, 14);
-                    ctx.fill();
-                    ctx.fillStyle = '#ffffff';
-                    ctx.font = '800 18px Fredoka, sans-serif';
-                    ctx.textAlign = 'center';
-                    ctx.fillText(`⏱️ ¡3 SEGUNDOS! ${sec}s`, w * 0.5, 35);
-                }
-            },
-
-            // =========================================================================
-            // 7. SALIR DE LA ZONA ROJA
-            // =========================================================================
-            redzone: {
-                init(w, h) {
-                    state.players.forEach(p => {
-                        p.x = 80 + Math.random() * (w - 160);
-                        p.y = 90 + Math.random() * (h - 150);
-                        p.targetX = p.x;
-                        p.targetY = p.y;
-                    });
-                    state.gameData = {
-                        phase: 'WARNING', // WARNING, STRIKE
-                        timer: 2.2,
-                        dangerRects: [],
-                        round: 1
-                    };
-                    this.generateZones(w, h);
-                },
-                generateZones(w, h) {
-                    // Crear 2 o 3 zonas rojas grandes dejando pasillos seguros
-                    const pattern = Math.floor(Math.random() * 3);
-                    const rects = [];
-                    if (pattern === 0) {
-                        rects.push({ x: 20, y: 65, w: w * 0.44, h: h - 85 });
-                        rects.push({ x: w * 0.58, y: 65, w: w * 0.40, h: h * 0.45 });
-                    } else if (pattern === 1) {
-                        rects.push({ x: w * 0.25, y: 65, w: w * 0.50, h: h - 85 });
-                    } else {
-                        rects.push({ x: 20, y: 65, w: w - 40, h: (h - 85) * 0.58 });
-                    }
-                    state.gameData.dangerRects = rects;
-
-                    // Los países intentan huir fuera de los rectángulos rojos
-                    const alive = state.players.filter(p => p.alive);
-                    const unluckyCount = Math.max(1, Math.min(alive.length - 1, Math.ceil(alive.length * 0.25)));
-                    const unluckySet = new Set([...alive].sort(() => Math.random() - 0.5).slice(0, unluckyCount).map(p => p.id));
-
-                    alive.forEach(p => {
-                        if (unluckySet.has(p.id)) {
-                            // Queda atrapado dentro de una zona roja
-                            const r = rects[0];
-                            p.targetX = r.x + r.w * (0.2 + Math.random() * 0.6);
-                            p.targetY = r.y + r.h * (0.2 + Math.random() * 0.6);
-                        } else {
-                            // Busca punto seguro fuera de las zonas rojas
-                            let safeX = w * 0.5, safeY = h - 45;
-                            for (let tries = 0; tries < 25; tries++) {
-                                const tx = 55 + Math.random() * (w - 110);
-                                const ty = 85 + Math.random() * (h - 115);
-                                const inDanger = rects.some(r => tx >= r.x && tx <= r.x + r.w && ty >= r.y && ty <= r.y + r.h);
-                                if (!inDanger) {
-                                    safeX = tx;
-                                    safeY = ty;
-                                    break;
-                                }
-                            }
-                            p.targetX = safeX;
-                            p.targetY = safeY;
-                        }
-                    });
-                },
-                update(dt, w, h) {
-                    const d = state.gameData;
-                    d.timer -= dt;
-
-                    state.players.forEach(p => {
-                        if (!p.alive) return;
-                        p.x += (p.targetX - p.x) * Math.min(1, dt * 3.8);
-                        p.y += (p.targetY - p.y) * Math.min(1, dt * 3.8);
-                    });
-
-                    if (d.phase === 'WARNING' && d.timer <= 0) {
-                        d.phase = 'STRIKE';
-                        d.timer = 0.85;
-                        sfx.boom();
-                        const alive = state.players.filter(p => p.alive);
-                        alive.forEach(p => {
-                            const hit = d.dangerRects.some(r => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h);
-                            if (hit) {
-                                eliminatePlayer(p, 'Atrapado en la Zona Roja');
-                            }
-                        });
-                    } else if (d.phase === 'STRIKE' && d.timer <= 0) {
-                        const rem = state.players.filter(p => p.alive);
-                        if (rem.length > 1) {
-                            d.round++;
-                            d.phase = 'WARNING';
-                            d.timer = 2.0;
-                            this.generateZones(w, h);
-                        }
-                    }
-                },
-                draw(w, h) {
-                    const d = state.gameData;
-                    ctx.fillStyle = '#0f172a';
-                    ctx.fillRect(0, 0, w, h);
-
-                    // Dibujar Zonas Rojas
-                    d.dangerRects.forEach(r => {
-                        ctx.fillStyle = d.phase === 'STRIKE' ? 'rgba(239, 68, 68, 0.78)' : 'rgba(239, 68, 68, 0.24)';
-                        ctx.strokeStyle = '#ef4444';
-                        ctx.lineWidth = 3;
-                        ctx.beginPath();
-                        ctx.roundRect(r.x, r.y, r.w, r.h, 12);
-                        ctx.fill();
-                        ctx.stroke();
-
-                        ctx.fillStyle = '#fecaca';
-                        ctx.font = '800 14px Fredoka, sans-serif';
-                        ctx.textAlign = 'center';
-                        ctx.fillText(d.phase === 'STRIKE' ? '💥 ¡IMPACTO!' : '⚠️ ZONA ROJA', r.x + r.w * 0.5, r.y + r.h * 0.5);
-                    });
-
-                    // Cartel superior
-                    ctx.fillStyle = '#991b1b';
-                    ctx.beginPath();
-                    ctx.roundRect(w * 0.5 - 145, 12, 290, 42, 12);
-                    ctx.fill();
-                    ctx.fillStyle = '#ffffff';
-                    ctx.font = '800 16px Fredoka, sans-serif';
-                    ctx.textAlign = 'center';
-                    ctx.fillText(`☢️ OLEADA ${d.round}: ¡SAL DE LO ROJO!`, w * 0.5, 34);
-                }
-            },
-
-            // =========================================================================
-            // 8. EL SUELO QUE SE HUNDE
-            // =========================================================================
-            sinkingfloor: {
-                init(w, h) {
-                    const cols = 6;
-                    const rows = 4;
-                    const padX = 55;
-                    const padTop = 72;
-                    const tileW = (w - padX * 2) / cols;
-                    const tileH = (h - padTop - 30) / rows;
-                    const tiles = [];
-
-                    for (let r = 0; r < rows; r++) {
-                        for (let c = 0; c < cols; c++) {
-                            tiles.push({
-                                id: r * cols + c,
-                                x: padX + c * tileW + 3,
-                                y: padTop + r * tileH + 3,
-                                w: tileW - 6,
-                                h: tileH - 6,
-                                state: 'SAFE', // SAFE (verde), WARN (amarillo), DANGER (rojo), SUNK (lava)
-                                timer: 99
-                            });
-                        }
-                    }
-
-                    state.players.forEach(p => {
-                        const t = tiles[Math.floor(Math.random() * tiles.length)];
-                        p.currentTile = t;
-                        p.x = t.x + t.w * 0.5;
-                        p.y = t.y + t.h * 0.5;
-                    });
-
-                    state.gameData = {
-                        tiles,
-                        sinkInterval: 0.65,
-                        nextSinkTimer: 0.8
-                    };
-                },
-                update(dt, w, h) {
-                    const d = state.gameData;
-                    d.nextSinkTimer -= dt;
-
-                    // Activar nuevas baldosas para que empiecen a hundirse
-                    if (d.nextSinkTimer <= 0) {
-                        const safeTiles = d.tiles.filter(t => t.state === 'SAFE');
-                        if (safeTiles.length > 2) {
-                            const pick = safeTiles[Math.floor(Math.random() * safeTiles.length)];
-                            pick.state = 'WARN';
-                            pick.timer = 1.6;
-                        }
-                        d.nextSinkTimer = 0.45;
-                    }
-
-                    // Actualizar estado de cada baldosa
-                    d.tiles.forEach(t => {
-                        if (t.state === 'WARN') {
-                            t.timer -= dt;
-                            if (t.timer <= 0.8) t.state = 'DANGER';
-                        } else if (t.state === 'DANGER') {
-                            t.timer -= dt;
-                            if (t.timer <= 0) {
-                                t.state = 'SUNK';
-                                sfx.warn();
-                            }
-                        }
-                    });
-
-                    // Movimiento y salto de países
-                    const alive = state.players.filter(p => p.alive);
-                    alive.forEach(p => {
-                        if (!p.currentTile || p.currentTile.state === 'DANGER' || p.currentTile.state === 'SUNK') {
-                            const available = d.tiles.filter(t => t.state === 'SAFE' || t.state === 'WARN');
-                            if (available.length > 0 && Math.random() < p.reactionSkill * 0.92) {
-                                p.currentTile = available[Math.floor(Math.random() * available.length)];
-                            }
-                        }
-                        if (p.currentTile) {
-                            const tx = p.currentTile.x + p.currentTile.w * 0.5;
-                            const ty = p.currentTile.y + p.currentTile.h * 0.5;
-                            p.x += (tx - p.x) * Math.min(1, dt * 6);
-                            p.y += (ty - p.y) * Math.min(1, dt * 6);
-
-                            if (p.currentTile.state === 'SUNK') {
-                                eliminatePlayer(p, 'Cayó a la lava al hundirse el suelo');
-                            }
-                        }
-                    });
-                },
-                draw(w, h) {
-                    const d = state.gameData;
-                    // Fondo de lava ardiente debajo
-                    ctx.fillStyle = '#7c2d12';
-                    ctx.fillRect(0, 0, w, h);
-
-                    // Dibujar baldosas
-                    d.tiles.forEach(t => {
-                        if (t.state === 'SUNK') return;
-                        let fill = '#16a34a';
-                        let stroke = '#4ade80';
-                        let shakeX = 0;
-
-                        if (t.state === 'WARN') {
-                            fill = '#ca8a04';
-                            stroke = '#facc15';
-                        } else if (t.state === 'DANGER') {
-                            fill = '#dc2626';
-                            stroke = '#fca5a5';
-                            shakeX = (Math.random() - 0.5) * 5;
-                        }
-
-                        ctx.fillStyle = fill;
-                        ctx.strokeStyle = stroke;
-                        ctx.lineWidth = 2;
-                        ctx.beginPath();
-                        ctx.roundRect(t.x + shakeX, t.y, t.w, t.h, 10);
-                        ctx.fill();
-                        ctx.stroke();
-                    });
-
-                    // Cartel superior
-                    ctx.fillStyle = '#431407';
-                    ctx.beginPath();
-                    ctx.roundRect(w * 0.5 - 150, 12, 300, 42, 12);
-                    ctx.fill();
-                    ctx.fillStyle = '#fed7aa';
-                    ctx.font = '800 16px Fredoka, sans-serif';
-                    ctx.textAlign = 'center';
-                    ctx.fillText('🌋 EL SUELO SE HUNDE — ¡NO CAIGAS!', w * 0.5, 34);
-                }
-            }
-        };
-
-        // --- 10. BUCLE PRINCIPAL DE ANIMACIÓN ---
-        function mainLoop(timestamp) {
-            if (!state.lastTimestamp) state.lastTimestamp = timestamp;
-            const rawDt = Math.min(0.05, (timestamp - state.lastTimestamp) / 1000);
-            state.lastTimestamp = timestamp;
-            const dt = rawDt * state.speedMultiplier;
-
-            const rect = canvasWrapper.getBoundingClientRect();
-            const w = rect.width;
-            const h = rect.height;
-
-            ctx.clearRect(0, 0, w, h);
-
-            if (state.currentGame && GameEngines[state.currentGame.id]) {
-                const engine = GameEngines[state.currentGame.id];
-                if (state.phase === 'PLAYING') {
-                    engine.update(dt, w, h);
-                }
-                engine.draw(w, h);
-
-                if (!engine.customDrawPlayers) {
-                    // Dibujar jugadores vivos ordenados por Y para profundidad
-                    const sorted = [...state.players].filter(p => p.alive).sort((a, b) => a.y - b.y);
-                    sorted.forEach(p => drawCountryBall(p, timestamp));
-                }
-            } else {
-                // Pantalla de bienvenida animada en Canvas
-                ctx.fillStyle = '#090d16';
-                ctx.fillRect(0, 0, w, h);
-                ctx.fillStyle = '#334155';
-                ctx.font = '700 16px Fredoka, sans-serif';
-                ctx.textAlign = 'center';
-                ctx.fillText('🌎 Selecciona "Minijuego Aleatorio" para comenzar la batalla', w * 0.5, h * 0.5);
-            }
-
-            // Actualizar y dibujar partículas
-            state.particles = state.particles.filter(pt => {
-                pt.life -= rawDt;
-                pt.x += pt.vx * rawDt;
-                pt.y += pt.vy * rawDt;
-                pt.vy += (pt.gravity || 0) * rawDt;
-                if (pt.life <= 0) return false;
-
-                ctx.save();
-                ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
-                ctx.fillStyle = pt.color;
-                if (pt.isConfetti) {
-                    ctx.translate(pt.x, pt.y);
-                    ctx.rotate(pt.rot + pt.life * 5);
-                    ctx.fillRect(-pt.size / 2, -pt.size / 2, pt.size, pt.size * 0.6);
-                } else {
-                    ctx.beginPath();
-                    ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
-                    ctx.fill();
-                }
-                ctx.restore();
-                return true;
+      },
+
+      // 2. SILLAS MUSICALES (ANILLO 16:9 + ONDAS SONORAS + LÍNEAS DE CARRERA)
+      chairs: {
+        init() {
+          const cx = W * 0.5, cy = H * 0.55;
+          const orbitR = Math.min(W * 0.36, H * 0.33);
+          state.players.forEach((p, i) => {
+            p.angle = (i / state.players.length) * Math.PI * 2;
+            p.x = cx + Math.cos(p.angle) * orbitR;
+            p.y = cy + Math.sin(p.angle) * orbitR;
+            p.willSit = false;
+            p.targetChair = null;
+          });
+          state.gameData = {
+            cx, cy, orbitR,
+            musicOn: true,
+            wavePhase: 0,
+            timer: rand(2.2, 3.5),
+            chairs: []
+          };
+        },
+        onResize() {
+          const d = state.gameData;
+          d.cx = W * 0.5;
+          d.cy = H * 0.55;
+          d.orbitR = Math.min(W * 0.36, H * 0.33);
+        },
+        makeChairs(count) {
+          const d = state.gameData;
+          const chairCount = Math.max(1, count - 1);
+          const ringR = Math.min(W * 0.19, H * 0.18);
+          d.chairs = [];
+          for (let i = 0; i < chairCount; i++) {
+            const a = (i / chairCount) * Math.PI * 2 - Math.PI * 0.5;
+            d.chairs.push({
+              x: d.cx + Math.cos(a) * ringR,
+              y: d.cy + Math.sin(a) * ringR,
+              takenBy: null
             });
+          }
+        },
+        update(dt) {
+          const d = state.gameData;
+          d.cx = W * 0.5;
+          d.cy = H * 0.55;
+          d.orbitR = Math.min(W * 0.36, H * 0.33);
+          const alive = getAlive();
+          d.timer -= dt;
 
-            // Textos flotantes (+TURBO, ❌ País)
-            state.floatingTexts = state.floatingTexts.filter(ft => {
-                ft.life -= rawDt;
-                ft.y += ft.vy * rawDt;
-                if (ft.life <= 0) return false;
-                ctx.save();
-                ctx.globalAlpha = Math.min(1, ft.life * 1.5);
-                ctx.font = '800 12px Inter, sans-serif';
-                ctx.textAlign = 'center';
-                ctx.fillStyle = ft.color;
-                ctx.fillText(ft.text, ft.x, ft.y);
-                ctx.restore();
-                return true;
+          if (d.musicOn) {
+            d.wavePhase += dt * 4.5;
+            alive.forEach(p => {
+              p.angle += 2.35 * dt;
+              p.x = d.cx + Math.cos(p.angle) * d.orbitR;
+              p.y = d.cy + Math.sin(p.angle) * d.orbitR;
             });
+            if (d.timer <= 0) {
+              d.musicOn = false;
+              d.timer = 1.2;
+              this.makeChairs(alive.length);
+              Sound.warn();
 
-            requestAnimationFrame(mainLoop);
-        }
-
-        // --- 11. CONTROL DE INICIO Y RULETA ALEATORIA ---
-        function startMinijuego(gameObj) {
-            if (state.rouletteInterval) clearInterval(state.rouletteInterval);
-            document.getElementById('rouletteOverlay').classList.add('hidden');
-            document.getElementById('winnerOverlay').classList.add('hidden');
-
-            const count = parseInt(document.getElementById('countryCount').value, 10) || 12;
-            state.currentGame = gameObj;
-            state.players = pickRandomCountries(count);
-            state.particles = [];
-            state.floatingTexts = [];
-            state.winner = null;
-            state.phase = 'PLAYING';
-
-            // Actualizar cabecera del juego
-            document.getElementById('currentGameIcon').textContent = gameObj.icon;
-            document.getElementById('currentGameTitle').textContent = gameObj.name;
-            document.getElementById('currentGameDesc').textContent = gameObj.desc;
-            document.getElementById('statusText').textContent = 'EN BATALLA';
-            document.getElementById('statusText').className = 'text-sm font-extrabold text-amber-400 animate-pulse';
-
-            highlightActiveMinigameCard(gameObj.id);
-            updateRosterUI();
-
-            const rect = canvasWrapper.getBoundingClientRect();
-            GameEngines[gameObj.id].init(rect.width, rect.height);
-            sfx.beep();
-            logEvent(`🔥 ¡Inicia <span class="text-amber-300 font-bold">${gameObj.name}</span> con ${count} países aleatorios! Solo 1 ganará.`);
-        }
-
-        function spinRandomMinigame() {
-            if (state.phase === 'SPINNING') return;
-            state.phase = 'SPINNING';
-            document.getElementById('winnerOverlay').classList.add('hidden');
-            const overlay = document.getElementById('rouletteOverlay');
-            const rIcon = document.getElementById('rouletteIcon');
-            const rName = document.getElementById('rouletteName');
-            const rSub = document.getElementById('rouletteSub');
-            overlay.classList.remove('hidden');
-
-            let ticks = 0;
-            const totalTicks = 16;
-            let chosen = MINIGAMES[Math.floor(Math.random() * MINIGAMES.length)];
-
-            state.rouletteInterval = setInterval(() => {
-                const temp = MINIGAMES[ticks % MINIGAMES.length];
-                rIcon.textContent = temp.icon;
-                rName.textContent = temp.name;
-                rSub.textContent = temp.shortDesc;
-                sfx.tick();
-                ticks++;
-
-                if (ticks >= totalTicks) {
-                    clearInterval(state.rouletteInterval);
-                    state.rouletteInterval = null;
-                    chosen = MINIGAMES[Math.floor(Math.random() * MINIGAMES.length)];
-                    rIcon.textContent = chosen.icon;
-                    rName.textContent = chosen.name;
-                    rSub.textContent = '¡Desafío seleccionado!';
-                    sfx.beep();
-
-                    setTimeout(() => {
-                        overlay.classList.add('hidden');
-                        startMinijuego(chosen);
-                    }, 650);
-                }
-            }, 85);
-        }
-
-        // --- 12. ACTUALIZACIÓN DE INTERFAZ (DOM) ---
-        function renderMinigameSidebar() {
-            const container = document.getElementById('minigameList');
-            container.innerHTML = MINIGAMES.map((g, idx) => `
-                <button data-game-id="${g.id}" class="game-card-btn w-full text-left px-3 py-2 rounded-xl bg-slate-800/70 hover:bg-indigo-900/50 border border-slate-700/80 transition flex items-center gap-2.5 group">
-                    <span class="text-xl group-hover:scale-110 transition-transform">${g.icon}</span>
-                    <div class="min-w-0 flex-1">
-                        <div class="text-xs font-bold text-slate-100 truncate">${idx + 1}. ${g.name}</div>
-                        <div class="text-[10px] text-slate-400 truncate hidden sm:block">${g.shortDesc}</div>
-                    </div>
-                </button>
-            `).join('');
-
-            container.querySelectorAll('.game-card-btn').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    const g = MINIGAMES.find(m => m.id === btn.dataset.gameId);
-                    if (g) startMinijuego(g);
+              // Asignar cada silla libre al país más cercano disponible
+              const unassigned = new Set(alive.map(p => p.id));
+              d.chairs.forEach(chair => {
+                let best = null;
+                let bestDist = Infinity;
+                alive.forEach(p => {
+                  if (!unassigned.has(p.id)) return;
+                  const dist = Math.hypot(chair.x - p.x, chair.y - p.y);
+                  if (dist < bestDist) {
+                    bestDist = dist;
+                    best = p;
+                  }
                 });
-            });
-        }
-
-        function highlightActiveMinigameCard(gameId) {
-            document.querySelectorAll('.game-card-btn').forEach(btn => {
-                if (btn.dataset.gameId === gameId) {
-                    btn.classList.add('border-amber-400', 'bg-indigo-950/80');
-                    btn.classList.remove('border-slate-700/80', 'bg-slate-800/70');
-                } else {
-                    btn.classList.remove('border-amber-400', 'bg-indigo-950/80');
-                    btn.classList.add('border-slate-700/80', 'bg-slate-800/70');
+                if (best) {
+                  unassigned.delete(best.id);
+                  chair.takenBy = best;
+                  best.targetChair = chair;
+                  best.tx = chair.x;
+                  best.ty = chair.y;
+                  best.willSit = true;
                 }
+              });
+
+              alive.forEach(p => {
+                if (unassigned.has(p.id)) {
+                  p.willSit = false;
+                  p.targetChair = null;
+                  p.tx = d.cx + Math.cos(p.angle) * (d.orbitR * 0.72);
+                  p.ty = d.cy + Math.sin(p.angle) * (d.orbitR * 0.72);
+                }
+              });
+            }
+          } else {
+            alive.forEach(p => {
+              p.x += (p.tx - p.x) * Math.min(1, dt * 8.5);
+              p.y += (p.ty - p.y) * Math.min(1, dt * 8.5);
             });
+            if (d.timer <= 0) {
+              const loser = alive.find(p => !p.willSit);
+              if (loser) eliminatePlayer(loser, "Se quedó sin silla al parar la música");
+              if (getAlive().length > 1) {
+                state.round++;
+                updateCounters();
+                d.musicOn = true;
+                d.timer = rand(2.0, 3.2);
+                d.chairs = [];
+                alive.forEach(p => {
+                  p.willSit = false;
+                  p.targetChair = null;
+                  p.angle = Math.atan2(p.y - d.cy, p.x - d.cx);
+                });
+                Sound.beep();
+              }
+            }
+          }
+        },
+        draw() {
+          const d = state.gameData;
+          ctx.fillStyle = "#0b1120";
+          ctx.fillRect(0, 0, W, H);
+
+          // Escenario central y ondas sonoras animadas
+          ctx.save();
+          if (d.musicOn) {
+            for (let w = 0; w < 3; w++) {
+              const prog = ((d.wavePhase * 0.45 + w / 3) % 1);
+              const waveR = 26 + prog * (d.orbitR * 0.85);
+              ctx.strokeStyle = `rgba(56, 189, 248, ${(1 - prog) * 0.42})`;
+              ctx.lineWidth = 3;
+              ctx.beginPath();
+              ctx.arc(d.cx, d.cy, waveR, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+          }
+          // Disco central
+          ctx.fillStyle = d.musicOn ? "rgba(30, 58, 138, 0.55)" : "rgba(136, 19, 55, 0.5)";
+          ctx.strokeStyle = d.musicOn ? "#38bdf8" : "#f43f5e";
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(d.cx, d.cy, 30, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.font = "22px sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(d.musicOn ? "🎶" : "🔇", d.cx, d.cy + 1);
+          ctx.restore();
+
+          // Pista circular de baile
+          ctx.strokeStyle = d.musicOn ? "rgba(56,189,248,0.35)" : "rgba(244,63,94,0.38)";
+          ctx.setLineDash([10, 8]);
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(d.cx, d.cy, d.orbitR, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Líneas de carrera directa hacia sillas libres cuando para la música
+          if (!d.musicOn) {
+            getAlive().forEach(p => {
+              if (p.willSit && p.targetChair) {
+                ctx.strokeStyle = "rgba(74, 222, 128, 0.55)";
+                ctx.lineWidth = 2;
+                ctx.setLineDash([5, 5]);
+                ctx.beginPath();
+                ctx.moveTo(p.x, p.y);
+                ctx.lineTo(p.targetChair.x, p.targetChair.y);
+                ctx.stroke();
+                ctx.setLineDash([]);
+              }
+            });
+          }
+
+          // Sillas en anillo
+          d.chairs.forEach(c => {
+            ctx.fillStyle = c.takenBy ? "#16a34a" : "#f59e0b";
+            ctx.strokeStyle = "#fef08a";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(c.x - 14, c.y - 14, 28, 28, 7);
+            ctx.fill();
+            ctx.stroke();
+            ctx.font = "15px sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText("🪑", c.x, c.y + 1);
+          });
+
+          // Encabezado superior
+          ctx.fillStyle = d.musicOn ? "#1d4ed8" : "#be123c";
+          ctx.beginPath();
+          ctx.roundRect(W * 0.5 - 190, 12, 380, 42, 12);
+          ctx.fill();
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "800 15px Fredoka, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(
+            d.musicOn
+              ? `🎵 MÚSICA SONANDO (${getAlive().length} países / ${Math.max(1, getAlive().length - 1)} sillas)`
+              : "🛑 ¡PARÓ LA MÚSICA! ¡CORRE A UNA SILLA!",
+            W * 0.5,
+            38
+          );
         }
+      },
 
-        function updateRosterUI() {
-            const grid = document.getElementById('rosterGrid');
-            const alive = state.players.filter(p => p.alive);
-            document.getElementById('aliveBadge').textContent = `${alive.length} / ${state.players.length}`;
+      // 3. LUZ ROJA, LUZ VERDE (LENTO)
+      redlight: {
+        init() {
+          const startX = 68;
+          const finishX = W - 78;
+          const count = state.players.length;
+          state.players.forEach((p, i) => {
+            p.x = startX;
+            p.y = 84 + ((H - 124) / Math.max(1, count - 1)) * i;
+            if (count === 1) p.y = H * 0.54;
+            // Velocidad lenta deliberada
+            p.slowSpeed = rand(15, 25);
+            p.phase = rand(0, Math.PI * 2);
+            p.sneaking = false;
+          });
+          state.gameData = {
+            light: "GREEN",
+            timer: 2.7,
+            startX,
+            finishX,
+            lasers: []
+          };
+        },
+        update(dt) {
+          const d = state.gameData;
+          d.finishX = W - 78;
+          d.timer -= dt;
+          d.lasers = d.lasers.filter(l => (l.life -= dt) > 0);
 
-            grid.innerHTML = state.players.map(p => `
-                <div class="flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs ${
-                    p.alive
-                        ? (alive.length === 1 ? 'bg-amber-500/20 border-amber-400 text-amber-200 font-bold' : 'bg-slate-800/80 border-slate-700 text-slate-100')
-                        : 'bg-slate-950/60 border-slate-800/60 text-slate-500 line-through opacity-55'
-                }">
-                    <span>${p.flag}</span>
-                    <span class="truncate">${p.name}</span>
-                </div>
-            `).join('');
+          if (d.light === "GREEN") {
+            getAlive().forEach(p => {
+              p.phase += dt * 5.5;
+              const cadence = 0.65 + 0.5 * Math.abs(Math.sin(p.phase));
+              p.x += p.slowSpeed * cadence * dt;
+              if (p.x >= d.finishX) {
+                state.players.forEach(o => { if (o.id !== p.id) o.alive = false; });
+                finishWithWinner(p);
+              }
+            });
+            if (d.timer <= 0 && !state.finished) {
+              d.light = "RED";
+              d.timer = 1.85;
+              Sound.warn();
+              const alive = getAlive();
+              if (alive.length > 1) {
+                const n = Math.max(1, Math.min(alive.length - 1, Math.ceil(alive.length * 0.16)));
+                [...alive].sort(() => Math.random() - 0.5).slice(0, n).forEach(v => v.sneaking = true);
+              }
+            }
+          } else {
+            getAlive().forEach(p => {
+              if (p.sneaking) {
+                p.x += 10 * dt;
+                if (d.timer < 1.1) {
+                  p.sneaking = false;
+                  d.lasers.push({ x: p.x, y: p.y, life: 0.45 });
+                  eliminatePlayer(p, "Se movió en Luz Roja");
+                }
+              }
+            });
+            if (d.timer <= 0 && !state.finished) {
+              d.light = "GREEN";
+              d.timer = rand(2.3, 3.6);
+              Sound.beep();
+            }
+          }
+        },
+        draw() {
+          const d = state.gameData;
+          ctx.fillStyle = "#181829";
+          ctx.fillRect(0, 0, W, H);
+          ctx.fillStyle = "#facc15";
+          ctx.fillRect(d.finishX, 68, 8, H - 90);
+          ctx.font = "800 11px Inter, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("META", d.finishX + 4, 62);
+
+          const isGreen = d.light === "GREEN";
+          ctx.fillStyle = isGreen ? "#15803d" : "#b91c1c";
+          ctx.beginPath();
+          ctx.roundRect(W * 0.5 - 165, 12, 330, 44, 12);
+          ctx.fill();
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "800 16px Fredoka, sans-serif";
+          ctx.fillText(isGreen ? "🟢 LUZ VERDE (AVANCE LENTO)" : "🔴 LUZ ROJA (¡NO TE MUEVAS!)", W * 0.5, 40);
+
+          d.lasers.forEach(l => {
+            ctx.strokeStyle = "#ff1e56";
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(W - 40, 34);
+            ctx.lineTo(l.x, l.y);
+            ctx.stroke();
+          });
         }
+      },
 
-        function updateLeaderboardUI() {
-            const list = document.getElementById('leaderboardList');
-            const entries = Object.entries(state.leaderboard)
-                .map(([name, data]) => ({ name, ...data }))
-                .sort((a, b) => b.wins - a.wins);
+      // 4. CARRERA DE COCHES ♾️ A 3 RONDAS
+      carrace: {
+        customDrawPlayers: true,
+        pointAt(t) {
+          const cx = W * 0.5;
+          const cy = H * 0.56;
+          const rx = W * 0.38;
+          const ry = H * 0.28;
+          return {
+            x: cx + rx * Math.cos(t),
+            y: cy + ry * Math.sin(2 * t) * 0.92
+          };
+        },
+        init() {
+          const totalLaps = 3;
+          state.players.forEach((p, i) => {
+            p.t = -i * 0.03;
+            p.lap = 1;
+            p.lane = ((i % 5) - 2) * 5;
+            p.speed = rand(0.85, 1.08);
+            p.turbo = 0;
+            const pt = this.pointAt(p.t);
+            p.x = pt.x;
+            p.y = pt.y + p.lane;
+            p.angle = 0;
+          });
+          state.gameData = {
+            totalLaps,
+            leaderLap: 1,
+            leaderName: state.players[0]?.name || ""
+          };
+        },
+        update(dt) {
+          const d = state.gameData;
+          let maxT = -999;
 
-            if (entries.length === 0) {
-                list.innerHTML = `<div class="text-xs text-slate-500 text-center py-8 italic">Aún no hay ganadores en esta sesión.<br>¡Juega una ronda para coronar al primer país!</div>`;
-                return;
+          getAlive().forEach(p => {
+            if (Math.random() < dt * 0.6) {
+              p.turbo = 0.55;
+              if (state.players.length <= 24) addFloat(p.x, p.y - 14, "⚡TURBO", "#38bdf8");
+            }
+            if (p.turbo > 0) p.turbo -= dt;
+
+            const mult = p.turbo > 0 ? 1.5 : rand(0.84, 1.22);
+            p.t += p.speed * mult * dt;
+
+            const lapsDone = Math.floor(Math.max(0, p.t) / (Math.PI * 2));
+            p.lap = Math.min(d.totalLaps, lapsDone + 1);
+            state.round = p.lap;
+
+            if (p.t > maxT) {
+              maxT = p.t;
+              d.leaderLap = p.lap;
+              d.leaderName = `${p.flag} ${p.name}`;
             }
 
-            list.innerHTML = entries.map((item, idx) => `
-                <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-800/80 border ${idx === 0 ? 'border-amber-400/60 bg-amber-500/10' : 'border-slate-700/70'}">
-                    <div class="flex items-center gap-2 min-w-0">
-                        <span class="text-xs font-extrabold ${idx === 0 ? 'text-amber-400' : 'text-slate-400'} w-4">#${idx + 1}</span>
-                        <span class="text-base">${item.flag}</span>
-                        <span class="text-xs font-bold text-slate-100 truncate">${item.name}</span>
-                    </div>
-                    <span class="text-xs font-extrabold text-amber-300 bg-slate-900 px-2 py-0.5 rounded-full">
-                        👑 ${item.wins}
-                    </span>
-                </div>
-            `).join('');
+            const pt = this.pointAt(p.t);
+            const pt2 = this.pointAt(p.t + 0.02);
+            p.angle = Math.atan2(pt2.y - pt.y, pt2.x - pt.x);
+            p.x = pt.x - Math.sin(p.angle) * p.lane;
+            p.y = pt.y + Math.cos(p.angle) * p.lane;
+
+            if (lapsDone >= d.totalLaps && !state.finished) {
+              state.players.forEach(o => { if (o.id !== p.id) o.alive = false; });
+              finishWithWinner(p);
+            }
+          });
+          updateCounters();
+        },
+        draw() {
+          const d = state.gameData;
+          ctx.fillStyle = "#0b2419";
+          ctx.fillRect(0, 0, W, H);
+
+          const trace = () => {
+            ctx.beginPath();
+            for (let i = 0; i <= 140; i++) {
+              const pt = this.pointAt((i / 140) * Math.PI * 2);
+              if (i === 0) ctx.moveTo(pt.x, pt.y);
+              else ctx.lineTo(pt.x, pt.y);
+            }
+            ctx.closePath();
+          };
+
+          ctx.lineCap = "round";
+          ctx.lineJoin = "round";
+          trace();
+          ctx.strokeStyle = "#ef4444";
+          ctx.lineWidth = 48;
+          ctx.stroke();
+
+          trace();
+          ctx.strokeStyle = "#1e293b";
+          ctx.lineWidth = 38;
+          ctx.stroke();
+
+          trace();
+          ctx.strokeStyle = "rgba(255,255,255,0.35)";
+          ctx.setLineDash([12, 12]);
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          const startPt = this.pointAt(0);
+          ctx.fillStyle = "#facc15";
+          ctx.fillRect(startPt.x - 22, startPt.y - 4, 44, 8);
+          ctx.fillStyle = "#fef08a";
+          ctx.font = "800 10px Inter, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("META", startPt.x, startPt.y - 10);
+
+          ctx.fillStyle = "#0f172a";
+          ctx.fillRect(0, 0, W, 48);
+          ctx.fillStyle = "#facc15";
+          ctx.font = "800 15px Fredoka, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(`♾️ CARRERA INFINITO • RONDA ${d.leaderLap} / ${d.totalLaps} • Líder: ${d.leaderName}`, W * 0.5, 30);
+
+          getAlive().forEach(p => {
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.angle);
+            ctx.fillStyle = p.color;
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(-16, -9, 32, 18, 6);
+            ctx.fill();
+            ctx.stroke();
+            ctx.rotate(-p.angle);
+            ctx.font = "14px sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(p.flag, 0, 1);
+            ctx.restore();
+          });
         }
+      },
 
-        // --- 13. EVENTOS DE BOTONES ---
-        document.getElementById('randomGameBtn').addEventListener('click', spinRandomMinigame);
-        document.getElementById('nextRandomBtn').addEventListener('click', spinRandomMinigame);
-        document.getElementById('replaySameBtn').addEventListener('click', () => {
-            if (state.currentGame) startMinijuego(state.currentGame);
-            else spinRandomMinigame();
+      // 5. PATATA CALIENTE
+      hotpotato: {
+        init() {
+          state.players.forEach(p => {
+            p.x = rand(60, W - 60);
+            p.y = rand(84, H - 40);
+            const a = rand(0, Math.PI * 2);
+            p.vx = Math.cos(a) * rand(80, 140);
+            p.vy = Math.sin(a) * rand(80, 140);
+          });
+          const alive = getAlive();
+          state.gameData = {
+            holderId: alive[randInt(0, alive.length - 1)]?.id,
+            fuse: rand(2.4, 3.6),
+            passTimer: 0.55
+          };
+        },
+        update(dt) {
+          const d = state.gameData;
+          const alive = getAlive();
+          alive.forEach(p => {
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            if (p.x < 30 || p.x > W - 30) p.vx *= -1;
+            if (p.y < 76 || p.y > H - 26) p.vy *= -1;
+            p.x = clamp(p.x, 30, W - 30);
+            p.y = clamp(p.y, 76, H - 26);
+          });
+
+          d.fuse -= dt;
+          d.passTimer -= dt;
+          if (d.passTimer <= 0 && alive.length > 1) {
+            d.passTimer = rand(0.4, 0.75);
+            const others = alive.filter(p => p.id !== d.holderId);
+            if (others.length) {
+              d.holderId = others[randInt(0, others.length - 1)].id;
+              Sound.tick();
+            }
+          }
+
+          if (d.fuse <= 0 && !state.finished) {
+            const holder = alive.find(p => p.id === d.holderId) || alive[0];
+            Sound.boom();
+            eliminatePlayer(holder, "¡Explotó la bomba!");
+            const rem = getAlive();
+            if (rem.length > 1) {
+              state.round++;
+              updateCounters();
+              d.holderId = rem[randInt(0, rem.length - 1)].id;
+              d.fuse = rand(2.2, 3.3);
+            }
+          }
+        },
+        draw() {
+          const d = state.gameData;
+          ctx.fillStyle = "#111827";
+          ctx.fillRect(0, 0, W, H);
+          ctx.fillStyle = "#7f1d1d";
+          ctx.beginPath();
+          ctx.roundRect(W * 0.5 - 160, 12, 320, 44, 12);
+          ctx.fill();
+          ctx.fillStyle = "#fecaca";
+          ctx.font = "800 16px Fredoka, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(`💣 PATATA CALIENTE • MECHA: ${Math.max(0, d.fuse).toFixed(1)}s`, W * 0.5, 40);
+
+          const holder = state.players.find(p => p.id === d.holderId && p.alive);
+          if (holder) {
+            ctx.strokeStyle = "#ef4444";
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(holder.x, holder.y, holder.r + 7, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.font = "18px sans-serif";
+            ctx.fillText("💣", holder.x, holder.y - holder.r - 12);
+          }
+        }
+      },
+
+      // 6. 3 SEGUNDOS PARA SALIR
+      threeseconds: {
+        init() {
+          state.players.forEach(p => {
+            p.x = W * 0.5 + rand(-90, 90);
+            p.y = H * 0.55 + rand(-70, 70);
+          });
+          state.gameData = { timer: 3.0, shelters: [] };
+          this.makeShelters();
+        },
+        makeShelters() {
+          const alive = getAlive();
+          const cap = Math.max(1, Math.floor((alive.length - 1) / 3));
+          const spots = [
+            { x: 130, y: 155 },
+            { x: W - 130, y: 155 },
+            { x: W * 0.5, y: H - 105 }
+          ];
+          state.gameData.shelters = spots.map(s => ({ ...s, r: 54, cap, inside: [] }));
+          const shuffled = [...alive].sort(() => Math.random() - 0.5);
+          const maxSafe = Math.max(1, alive.length - 1);
+          let safeCount = 0;
+          shuffled.forEach(p => {
+            if (safeCount < maxSafe) {
+              const sh = state.gameData.shelters[safeCount % state.gameData.shelters.length];
+              sh.inside.push(p);
+              p.tx = sh.x + rand(-22, 22);
+              p.ty = sh.y + rand(-22, 22);
+              p.safe = true;
+              safeCount++;
+            } else {
+              p.tx = W * 0.5 + rand(-70, 70);
+              p.ty = H * 0.55 + rand(-50, 50);
+              p.safe = false;
+            }
+          });
+        },
+        update(dt) {
+          const d = state.gameData;
+          d.timer -= dt;
+          getAlive().forEach(p => {
+            p.x += (p.tx - p.x) * Math.min(1, dt * 4.2);
+            p.y += (p.ty - p.y) * Math.min(1, dt * 4.2);
+          });
+          if (d.timer <= 0 && !state.finished) {
+            getAlive().forEach(p => {
+              if (!p.safe) eliminatePlayer(p, "No entró a un refugio en 3s");
+            });
+            if (getAlive().length > 1) {
+              state.round++;
+              updateCounters();
+              d.timer = 3.0;
+              this.makeShelters();
+              Sound.beep();
+            }
+          }
+        },
+        draw() {
+          const d = state.gameData;
+          ctx.fillStyle = "#090d16";
+          ctx.fillRect(0, 0, W, H);
+          d.shelters.forEach(sh => {
+            ctx.fillStyle = "rgba(16,185,129,0.22)";
+            ctx.strokeStyle = "#10b981";
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(sh.x, sh.y, sh.r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          });
+          ctx.fillStyle = "#064e3b";
+          ctx.beginPath();
+          ctx.roundRect(W * 0.5 - 165, 12, 330, 44, 12);
+          ctx.fill();
+          ctx.fillStyle = "#6ee7b7";
+          ctx.font = "800 16px Fredoka, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(`⏱️ 3 SEGUNDOS PARA SALIR: ${Math.max(0, d.timer).toFixed(1)}s`, W * 0.5, 40);
+        }
+      },
+
+      // 7. SALIR DE LA ZONA ROJA (ORIGINAL: ZONAS ROJAS CIRCULARES Y RECTANGULARES)
+      redzone: {
+        init() {
+          state.players.forEach(p => {
+            p.x = rand(60, W - 60);
+            p.y = rand(85, H - 40);
+            p.vx = 0;
+            p.vy = 0;
+          });
+          state.gameData = {
+            timer: 2.3,
+            phase: "WARN", // WARN -> BLAST
+            zones: []
+          };
+          this.spawnZones();
+        },
+        spawnZones() {
+          const d = state.gameData;
+          const zones = [];
+          const count = 5;
+          for (let i = 0; i < count; i++) {
+            if (i % 2 === 0) {
+              zones.push({
+                kind: "circle",
+                x: rand(110, W - 110),
+                y: rand(120, H - 70),
+                r: rand(56, 86)
+              });
+            } else {
+              const rw = rand(110, 175);
+              const rh = rand(75, 120);
+              zones.push({
+                kind: "rect",
+                x: rand(40, W - rw - 40),
+                y: rand(74, H - rh - 30),
+                w: rw,
+                h: rh
+              });
+            }
+          }
+          d.zones = zones;
+
+          // Mover a los países que están dentro de una zona roja hacia afuera
+          getAlive().forEach(p => {
+            p.tx = p.x;
+            p.ty = p.y;
+            for (const z of zones) {
+              if (this.isInside(p.x, p.y, z)) {
+                // Empujar hacia afuera de la zona
+                if (z.kind === "circle") {
+                  const ang = Math.atan2(p.y - z.y, p.x - z.x) || rand(0, Math.PI * 2);
+                  p.tx = clamp(z.x + Math.cos(ang) * (z.r + 36), 30, W - 30);
+                  p.ty = clamp(z.y + Math.sin(ang) * (z.r + 36), 76, H - 26);
+                } else {
+                  const cx = z.x + z.w * 0.5;
+                  const cy = z.y + z.h * 0.5;
+                  const ang = Math.atan2(p.y - cy, p.x - cx) || rand(0, Math.PI * 2);
+                  p.tx = clamp(cx + Math.cos(ang) * (Math.max(z.w, z.h) * 0.6 + 24), 30, W - 30);
+                  p.ty = clamp(cy + Math.sin(ang) * (Math.max(z.w, z.h) * 0.6 + 24), 76, H - 26);
+                }
+                break;
+              }
+            }
+          });
+        },
+        isInside(x, y, z) {
+          if (z.kind === "circle") return Math.hypot(x - z.x, y - z.y) <= z.r;
+          return x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h;
+        },
+        update(dt) {
+          const d = state.gameData;
+          d.timer -= dt;
+
+          getAlive().forEach(p => {
+            p.x += (p.tx - p.x) * Math.min(1, dt * 4.5);
+            p.y += (p.ty - p.y) * Math.min(1, dt * 4.5);
+          });
+
+          if (d.phase === "WARN" && d.timer <= 0) {
+            d.phase = "BLAST";
+            d.timer = 0.75;
+            Sound.boom();
+            const victims = getAlive().filter(p => d.zones.some(z => this.isInside(p.x, p.y, z)));
+            // Garantizar que al menos 1 caiga si hay >1 vivo
+            if (victims.length === 0 && getAlive().length > 1) {
+              const one = getAlive()[0];
+              const z0 = d.zones[0];
+              one.x = z0.kind === "circle" ? z0.x : z0.x + z0.w * 0.5;
+              one.y = z0.kind === "circle" ? z0.y : z0.y + z0.h * 0.5;
+              eliminatePlayer(one, "Atrapado en la Zona Roja");
+            } else {
+              victims.forEach(v => eliminatePlayer(v, "No salió de la Zona Roja"));
+            }
+          } else if (d.phase === "BLAST" && d.timer <= 0 && !state.finished) {
+            if (getAlive().length > 1) {
+              state.round++;
+              updateCounters();
+              d.phase = "WARN";
+              d.timer = 2.1;
+              this.spawnZones();
+              Sound.warn();
+            }
+          }
+        },
+        draw() {
+          const d = state.gameData;
+          ctx.fillStyle = "#090d16";
+          ctx.fillRect(0, 0, W, H);
+
+          d.zones.forEach(z => {
+            ctx.fillStyle = d.phase === "BLAST" ? "rgba(239,68,68,0.65)" : "rgba(220,38,38,0.28)";
+            ctx.strokeStyle = "#ef4444";
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            if (z.kind === "circle") ctx.arc(z.x, z.y, z.r, 0, Math.PI * 2);
+            else ctx.roundRect(z.x, z.y, z.w, z.h, 10);
+            ctx.fill();
+            ctx.stroke();
+          });
+
+          ctx.fillStyle = "#7f1d1d";
+          ctx.beginPath();
+          ctx.roundRect(W * 0.5 - 175, 12, 350, 44, 12);
+          ctx.fill();
+          ctx.fillStyle = "#fca5a5";
+          ctx.font = "800 16px Fredoka, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(`🚨 SALIR DE LA ZONA ROJA (${Math.max(0, d.timer).toFixed(1)}s)`, W * 0.5, 40);
+        }
+      },
+
+      // 8. EL SUELO QUE SE HUNDE (4 SUELOS + CASILLAS ÚNICAS + EMPUJE)
+      sinkingfloor: {
+        init() {
+          const nPlayers = state.players.length;
+          const cellsPerFloor = Math.max(6, Math.ceil((nPlayers + 4) / 4));
+          const cols = cellsPerFloor <= 6 ? 3 : 4;
+          const rows = Math.ceil(cellsPerFloor / cols);
+
+          const gap = 22;
+          const top = 66;
+          const bottom = 20;
+          const side = 24;
+          const fw = (W - side * 2 - gap) / 2;
+          const fh = (H - top - bottom - gap) / 2;
+
+          const floors = [];
+          const allCells = [];
+
+          for (let f = 0; f < 4; f++) {
+            const fx = side + (f % 2) * (fw + gap);
+            const fy = top + Math.floor(f / 2) * (fh + gap);
+            const cw = (fw - 10) / cols;
+            const ch = (fh - 22) / rows;
+            const cells = [];
+
+            for (let r = 0; r < rows; r++) {
+              for (let c = 0; c < cols; c++) {
+                const cell = {
+                  id: `${f}-${r}-${c}`,
+                  floorId: f,
+                  x: fx + 5 + c * cw + 2,
+                  y: fy + 19 + r * ch + 2,
+                  w: cw - 4,
+                  h: ch - 4,
+                  occupant: null,
+                  sunk: false
+                };
+                cells.push(cell);
+                allCells.push(cell);
+              }
+            }
+
+            floors.push({
+              id: f,
+              name: `SUELO ${f + 1}`,
+              x: fx, y: fy, w: fw, h: fh,
+              status: "SAFE", // SAFE, WARN, DANGER, SUNK
+              timer: 99,
+              cells
+            });
+          }
+
+          const shuffled = [...allCells].sort(() => Math.random() - 0.5);
+          state.players.forEach((p, idx) => {
+            const cell = shuffled[idx % shuffled.length];
+            if (!cell.occupant) cell.occupant = p;
+            p.cell = cell;
+            p.x = cell.x + cell.w * 0.5;
+            p.y = cell.y + cell.h * 0.5;
+            p.pushVx = 0;
+            p.pushVy = 0;
+            p.cd = rand(0.15, 0.45);
+          });
+
+          state.gameData = {
+            floors,
+            allCells,
+            order: [0, 1, 2, 3].sort(() => Math.random() - 0.5),
+            nextFloor: 0,
+            stepTimer: 1.3
+          };
+        },
+        update(dt) {
+          const d = state.gameData;
+          d.stepTimer -= dt;
+
+          if (d.stepTimer <= 0 && !state.finished) {
+            if (d.nextFloor < 3) {
+              const fl = d.floors[d.order[d.nextFloor++]];
+              fl.status = "WARN";
+              fl.timer = 2.0;
+              d.stepTimer = 2.9;
+              state.round = d.nextFloor + 1;
+              updateCounters();
+              Sound.warn();
+            } else {
+              const lastFl = d.floors[d.order[3]];
+              const active = lastFl.cells.filter(c => !c.sunk);
+              if (active.length > 1) {
+                const victim = active[randInt(0, active.length - 1)];
+                victim.sunk = true;
+                if (victim.occupant) {
+                  victim.occupant.cell = null;
+                  victim.occupant = null;
+                }
+                Sound.warn();
+              }
+              d.stepTimer = 0.8;
+            }
+          }
+
+          d.floors.forEach(fl => {
+            if (fl.status === "WARN") {
+              fl.timer -= dt;
+              if (fl.timer <= 0.9) fl.status = "DANGER";
+            } else if (fl.status === "DANGER") {
+              fl.timer -= dt;
+              if (fl.timer <= 0) {
+                fl.status = "SUNK";
+                fl.cells.forEach(c => {
+                  c.sunk = true;
+                  c.occupant = null;
+                });
+                Sound.boom();
+              }
+            }
+          });
+
+          getAlive().forEach(p => {
+            p.cd -= dt;
+            p.x += p.pushVx * dt;
+            p.y += p.pushVy * dt;
+            p.pushVx *= Math.pow(0.08, dt);
+            p.pushVy *= Math.pow(0.08, dt);
+
+            const curFl = p.cell ? d.floors[p.cell.floorId] : null;
+            const mustMove = !p.cell || p.cell.sunk || (curFl && curFl.status !== "SAFE");
+
+            if (mustMove && p.cd <= 0) {
+              p.cd = rand(0.22, 0.42);
+              const valid = d.allCells.filter(c => !c.sunk && d.floors[c.floorId].status !== "SUNK");
+              const free = valid.filter(c => c.occupant === null);
+
+              if (free.length > 0 && Math.random() < 0.78) {
+                // Mover a casilla desocupada
+                const chosen = free[randInt(0, free.length - 1)];
+                if (p.cell && p.cell.occupant === p) p.cell.occupant = null;
+                chosen.occupant = p;
+                p.cell = chosen;
+              } else if (valid.length > 0) {
+                // Intenta entrar a casilla ocupada -> el país que está dentro lo empuja
+                const occ = valid.find(c => c.occupant && c.occupant.id !== p.id);
+                if (occ && occ.occupant) {
+                  const defender = occ.occupant;
+                  const ang = Math.atan2(p.y - (occ.y + occ.h * 0.5), p.x - (occ.x + occ.w * 0.5)) || rand(0, Math.PI * 2);
+                  p.pushVx = Math.cos(ang) * 260;
+                  p.pushVy = Math.sin(ang) * 260;
+                  defender.flash = 0.25;
+                  if (state.players.length <= 24) addFloat(defender.x, defender.y - 14, "💥 ¡EMPUJE!", "#facc15");
+                  Sound.tick();
+                }
+              }
+            }
+
+            if (p.cell && !p.cell.sunk && d.floors[p.cell.floorId].status !== "SUNK") {
+              const tx = p.cell.x + p.cell.w * 0.5;
+              const ty = p.cell.y + p.cell.h * 0.5;
+              p.x += (tx - p.x) * Math.min(1, dt * 6);
+              p.y += (ty - p.y) * Math.min(1, dt * 6);
+            } else {
+              const overValid = d.allCells.some(c => !c.sunk && d.floors[c.floorId].status !== "SUNK" && p.x >= c.x && p.x <= c.x + c.w && p.y >= c.y && p.y <= c.y + c.h);
+              if (!overValid) eliminatePlayer(p, "Cayó al hundirse el suelo");
+            }
+          });
+        },
+        draw() {
+          const d = state.gameData;
+          ctx.fillStyle = "#450a0a";
+          ctx.fillRect(0, 0, W, H);
+
+          d.floors.forEach(fl => {
+            if (fl.status === "SUNK") return;
+            const shake = fl.status === "DANGER" ? rand(-3, 3) : 0;
+            ctx.fillStyle = fl.status === "SAFE" ? "rgba(22,163,74,0.22)" : (fl.status === "WARN" ? "rgba(202,138,4,0.35)" : "rgba(220,38,38,0.45)");
+            ctx.strokeStyle = fl.status === "SAFE" ? "#22c55e" : (fl.status === "WARN" ? "#facc15" : "#ef4444");
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.roundRect(fl.x + shake, fl.y, fl.w, fl.h, 12);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = "#f8fafc";
+            ctx.font = "800 11px Inter, sans-serif";
+            ctx.textAlign = "left";
+            ctx.fillText(fl.name, fl.x + 10 + shake, fl.y + 14);
+
+            fl.cells.forEach(c => {
+              if (c.sunk) return;
+              ctx.fillStyle = c.occupant ? "rgba(15,23,42,0.55)" : "rgba(255,255,255,0.12)";
+              ctx.strokeStyle = c.occupant ? "rgba(250,204,21,0.5)" : "rgba(255,255,255,0.25)";
+              ctx.lineWidth = 1;
+              ctx.beginPath();
+              ctx.roundRect(c.x + shake, c.y, c.w, c.h, 6);
+              ctx.fill();
+              ctx.stroke();
+            });
+          });
+
+          ctx.fillStyle = "#1e1b4b";
+          ctx.beginPath();
+          ctx.roundRect(W * 0.5 - 180, 12, 360, 42, 12);
+          ctx.fill();
+          ctx.fillStyle = "#fde047";
+          ctx.font = "800 14px Fredoka, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("🌋 4 SUELOS: VE A CASILLA LIBRE O TE EMPUJAN", W * 0.5, 38);
+        }
+      },
+
+      // 9. CRISTAL FALSO
+      fakeglass: {
+        init() {
+          const rows = 7;
+          const startX = 68;
+          const endX = W - 78;
+          const stepW = (endX - startX - 40) / rows;
+          const midY = H * 0.55;
+          const ph = Math.min(72, H * 0.23);
+          const panels = [];
+
+          for (let r = 0; r < rows; r++) {
+            const safeSide = randInt(0, 1);
+            for (let s = 0; s < 2; s++) {
+              panels.push({
+                row: r, side: s,
+                x: startX + 30 + r * stepW,
+                y: s === 0 ? midY - ph - 8 : midY + 8,
+                w: stepW - 10,
+                h: ph,
+                safe: s === safeSide,
+                broken: false,
+                known: false
+              });
+            }
+          }
+
+          state.players.forEach((p, i) => {
+            p.x = startX - 16 + rand(-12, 12);
+            p.y = midY + ((i % 7) - 3) * 14;
+            p.row = -1;
+            p.cd = 0.25 + i * 0.06;
+          });
+
+          state.gameData = {
+            rows, panels, startX, endX, midY,
+            discovered: Array(rows).fill(null)
+          };
+        },
+        update(dt) {
+          const d = state.gameData;
+          getAlive().forEach(p => {
+            p.cd -= dt;
+            if (p.cd <= 0) {
+              p.cd = rand(0.38, 0.72);
+              const next = p.row + 1;
+              if (next >= d.rows && !state.finished) {
+                p.x = d.endX + 24;
+                state.players.forEach(o => { if (o.id !== p.id) o.alive = false; });
+                finishWithWinner(p);
+                return;
+              }
+              const side = d.discovered[next] !== null ? d.discovered[next] : randInt(0, 1);
+              const pan = d.panels.find(pn => pn.row === next && pn.side === side);
+              if (pan) {
+                p.x = pan.x + pan.w * 0.5;
+                p.y = pan.y + pan.h * 0.5;
+                p.row = next;
+                state.round = Math.max(state.round, next + 1);
+                updateCounters();
+                if (pan.safe) {
+                  pan.known = true;
+                  d.discovered[next] = side;
+                  Sound.tick();
+                } else {
+                  pan.broken = true;
+                  pan.known = true;
+                  d.discovered[next] = side === 0 ? 1 : 0;
+                  Sound.boom();
+                  eliminatePlayer(p, `Pisó cristal falso en fila ${next + 1}`);
+                }
+              }
+            }
+          });
+        },
+        draw() {
+          const d = state.gameData;
+          ctx.fillStyle = "#090d16";
+          ctx.fillRect(0, 0, W, H);
+          ctx.fillStyle = "#334155";
+          ctx.fillRect(16, d.midY - 82, d.startX - 6, 164);
+          ctx.fillStyle = "#15803d";
+          ctx.fillRect(d.endX, d.midY - 82, W - d.endX - 16, 164);
+
+          d.panels.forEach(pn => {
+            if (pn.broken) {
+              ctx.strokeStyle = "rgba(239,68,68,0.35)";
+              ctx.setLineDash([4, 4]);
+              ctx.strokeRect(pn.x, pn.y, pn.w, pn.h);
+              ctx.setLineDash([]);
+              return;
+            }
+            ctx.fillStyle = pn.known ? "rgba(56,189,248,0.4)" : "rgba(148,163,184,0.22)";
+            ctx.strokeStyle = pn.known ? "#38bdf8" : "#94a3b8";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(pn.x, pn.y, pn.w, pn.h, 8);
+            ctx.fill();
+            ctx.stroke();
+          });
+
+          ctx.fillStyle = "#1e293b";
+          ctx.beginPath();
+          ctx.roundRect(W * 0.5 - 160, 12, 320, 44, 12);
+          ctx.fill();
+          ctx.fillStyle = "#7dd3fc";
+          ctx.font = "800 16px Fredoka, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("🪟 PUENTE DE CRISTAL FALSO", W * 0.5, 40);
+        }
+      },
+
+      // 10. NO SALGAS DEL CÍRCULO
+      staycircle: {
+        init() {
+          const cx = W * 0.5, cy = H * 0.56;
+          const maxR = Math.min(W, H) * 0.4;
+          state.players.forEach((p, i) => {
+            const a = (i / state.players.length) * Math.PI * 2;
+            const r = maxR * rand(0.2, 0.65);
+            p.x = cx + Math.cos(a) * r;
+            p.y = cy + Math.sin(a) * r;
+            p.vx = rand(-90, 90);
+            p.vy = rand(-90, 90);
+          });
+          state.gameData = {
+            cx, cy,
+            r: maxR,
+            minR: 26,
+            shrink: (maxR - 26) / 13
+          };
+        },
+        update(dt) {
+          const d = state.gameData;
+          d.cx = W * 0.5;
+          d.cy = H * 0.56;
+          if (d.r > d.minR) d.r = Math.max(d.minR, d.r - d.shrink * dt);
+
+          const alive = getAlive();
+          alive.forEach(p => {
+            const dx = d.cx - p.x;
+            const dy = d.cy - p.y;
+            const dist = Math.hypot(dx, dy) || 1;
+            const pull = dist > d.r * 0.6 ? 165 : 55;
+            p.vx += (dx / dist) * pull * dt + rand(-250, 250) * dt;
+            p.vy += (dy / dist) * pull * dt + rand(-250, 250) * dt;
+            p.vx *= 0.96;
+            p.vy *= 0.96;
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+          });
+
+          for (let i = 0; i < alive.length; i++) {
+            for (let j = i + 1; j < alive.length; j++) {
+              const a = alive[i], b = alive[j];
+              const dx = b.x - a.x, dy = b.y - a.y;
+              const dist = Math.hypot(dx, dy) || 0.1;
+              const minD = a.r + b.r;
+              if (dist < minD) {
+                const nx = dx / dist, ny = dy / dist;
+                const ov = (minD - dist) * 0.5;
+                a.x -= nx * ov; a.y -= ny * ov;
+                b.x += nx * ov; b.y += ny * ov;
+                a.vx -= nx * 135; a.vy -= ny * 135;
+                b.vx += nx * 135; b.vy += ny * 135;
+              }
+            }
+          }
+
+          alive.forEach(p => {
+            if (Math.hypot(p.x - d.cx, p.y - d.cy) > d.r) {
+              eliminatePlayer(p, "Salió del círculo");
+            }
+          });
+        },
+        draw() {
+          const d = state.gameData;
+          ctx.fillStyle = "#090d16";
+          ctx.fillRect(0, 0, W, H);
+          ctx.beginPath();
+          ctx.arc(d.cx, d.cy, d.r, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(16,185,129,0.18)";
+          ctx.fill();
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = "#10b981";
+          ctx.stroke();
+
+          ctx.fillStyle = "#064e3b";
+          ctx.beginPath();
+          ctx.roundRect(W * 0.5 - 160, 12, 320, 44, 12);
+          ctx.fill();
+          ctx.fillStyle = "#6ee7b7";
+          ctx.font = "800 16px Fredoka, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("⭕ NO SALGAS DEL CÍRCULO", W * 0.5, 40);
+        }
+      },
+
+      // 11. BANDERA CORRECTA
+      correctflag: {
+        init() {
+          state.players.forEach(p => {
+            p.x = W * 0.5 + rand(-80, 80);
+            p.y = H * 0.58 + rand(-60, 60);
+          });
+          state.gameData = {
+            phase: "GO",
+            timer: 2.7,
+            options: [],
+            target: null
+          };
+          this.setupRound();
+        },
+        setupRound() {
+          const pick = [...COUNTRIES].sort(() => Math.random() - 0.5).slice(0, 4);
+          const target = pick[randInt(0, 3)];
+          const coords = [
+            { x: W * 0.24, y: H * 0.36 },
+            { x: W * 0.76, y: H * 0.36 },
+            { x: W * 0.24, y: H * 0.78 },
+            { x: W * 0.76, y: H * 0.78 }
+          ];
+          const options = pick.map((c, idx) => ({
+            country: c,
+            correct: c.name === target.name,
+            x: coords[idx].x,
+            y: coords[idx].y,
+            w: 132,
+            h: 82
+          }));
+          state.gameData.options = options;
+          state.gameData.target = target;
+
+          const alive = getAlive();
+          const wrongN = Math.max(1, Math.min(alive.length - 1, Math.ceil(alive.length * 0.28)));
+          const wrongSet = new Set([...alive].sort(() => Math.random() - 0.5).slice(0, wrongN).map(p => p.id));
+
+          alive.forEach(p => {
+            const opt = wrongSet.has(p.id)
+              ? options.filter(o => !o.correct)[randInt(0, 2)]
+              : options.find(o => o.correct);
+            p.pickedCorrect = !!opt?.correct;
+            p.tx = (opt?.x || W * 0.5) + rand(-34, 34);
+            p.ty = (opt?.y || H * 0.5) + rand(-22, 22);
+          });
+        },
+        update(dt) {
+          const d = state.gameData;
+          d.timer -= dt;
+          if (d.phase === "GO") {
+            getAlive().forEach(p => {
+              p.x += (p.tx - p.x) * Math.min(1, dt * 4.5);
+              p.y += (p.ty - p.y) * Math.min(1, dt * 4.5);
+            });
+            if (d.timer <= 0) {
+              d.phase = "CHECK";
+              d.timer = 1.1;
+              getAlive().forEach(p => {
+                if (!p.pickedCorrect) eliminatePlayer(p, `Bandera equivocada (${d.target.name})`);
+              });
+            }
+          } else if (d.timer <= 0 && getAlive().length > 1) {
+            state.round++;
+            updateCounters();
+            d.phase = "GO";
+            d.timer = 2.4;
+            this.setupRound();
+            Sound.beep();
+          }
+        },
+        draw() {
+          const d = state.gameData;
+          ctx.fillStyle = "#0f172a";
+          ctx.fillRect(0, 0, W, H);
+
+          d.options.forEach(o => {
+            if (d.phase === "CHECK" && !o.correct) return;
+            ctx.fillStyle = (d.phase === "CHECK" && o.correct) ? "rgba(16,185,129,0.35)" : "rgba(51,65,85,0.65)";
+            ctx.strokeStyle = (d.phase === "CHECK" && o.correct) ? "#10b981" : "#64748b";
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.roundRect(o.x - o.w * 0.5, o.y - o.h * 0.5, o.w, o.h, 14);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.font = "38px sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(o.country.flag, o.x, o.y);
+          });
+
+          ctx.fillStyle = "#312e81";
+          ctx.beginPath();
+          ctx.roundRect(W * 0.5 - 175, 10, 350, 50, 12);
+          ctx.fill();
+          ctx.fillStyle = "#facc15";
+          ctx.font = "800 17px Fredoka, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(`🏁 BANDERA DE: ${d.target?.name.toUpperCase() || ""}`, W * 0.5, 41);
+        }
+      },
+
+      // 12. GUERRA DE TERRITORIOS
+      territory: {
+        init() {
+          const cols = 16, rows = 11;
+          const padX = 24, padTop = 64, padBottom = 18;
+          const cw = (W - padX * 2) / cols;
+          const ch = (H - padTop - padBottom) / rows;
+          const grid = [];
+          for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+              grid.push({
+                x: padX + c * cw,
+                y: padTop + r * ch,
+                w: cw, h: ch,
+                owner: null,
+                color: "#1e293b"
+              });
+            }
+          }
+          state.players.forEach(p => {
+            p.x = rand(padX + 20, W - padX - 20);
+            p.y = rand(padTop + 20, H - padBottom - 20);
+            const a = rand(0, Math.PI * 2);
+            p.vx = Math.cos(a) * 150;
+            p.vy = Math.sin(a) * 150;
+            p.tiles = 0;
+          });
+          state.gameData = {
+            cols, rows, padX, padTop, padBottom, cw, ch, grid,
+            timer: 3.2
+          };
+        },
+        update(dt) {
+          const d = state.gameData;
+          d.timer -= dt;
+          const alive = getAlive();
+
+          alive.forEach(p => {
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            if (p.x < d.padX + 10) { p.x = d.padX + 10; p.vx = Math.abs(p.vx); }
+            if (p.x > W - d.padX - 10) { p.x = W - d.padX - 10; p.vx = -Math.abs(p.vx); }
+            if (p.y < d.padTop + 10) { p.y = d.padTop + 10; p.vy = Math.abs(p.vy); }
+            if (p.y > H - d.padBottom - 10) { p.y = H - d.padBottom - 10; p.vy = -Math.abs(p.vy); }
+            if (Math.random() < dt * 2.5) {
+              const a = rand(0, Math.PI * 2);
+              p.vx = Math.cos(a) * 155;
+              p.vy = Math.sin(a) * 155;
+            }
+            const col = Math.floor((p.x - d.padX) / d.cw);
+            const row = Math.floor((p.y - d.padTop) / d.ch);
+            if (col >= 0 && col < d.cols && row >= 0 && row < d.rows) {
+              const cell = d.grid[row * d.cols + col];
+              if (cell) {
+                cell.owner = p.id;
+                cell.color = p.color;
+              }
+            }
+          });
+
+          alive.forEach(p => p.tiles = 0);
+          d.grid.forEach(c => {
+            if (c.owner !== null) {
+              const own = alive.find(p => p.id === c.owner);
+              if (own) own.tiles++;
+            }
+          });
+
+          if (d.timer <= 0 && alive.length > 1 && !state.finished) {
+            const sorted = [...alive].sort((a, b) => a.tiles - b.tiles);
+            const elimN = alive.length > 16 ? Math.ceil(alive.length * 0.25) : 1;
+            sorted.slice(0, Math.min(alive.length - 1, elimN)).forEach(loser => {
+              d.grid.forEach(c => {
+                if (c.owner === loser.id) { c.owner = null; c.color = "#1e293b"; }
+              });
+              eliminatePlayer(loser, `Menor territorio (${loser.tiles})`);
+            });
+            if (getAlive().length > 1) {
+              state.round++;
+              updateCounters();
+              d.timer = 2.8;
+            }
+          }
+        },
+        draw() {
+          const d = state.gameData;
+          ctx.fillStyle = "#090d16";
+          ctx.fillRect(0, 0, W, H);
+          d.grid.forEach(c => {
+            ctx.fillStyle = c.color;
+            ctx.fillRect(c.x + 1, c.y + 1, c.w - 2, c.h - 2);
+          });
+          const leader = [...getAlive()].sort((a, b) => b.tiles - a.tiles)[0];
+          ctx.fillStyle = "#0f172a";
+          ctx.beginPath();
+          ctx.roundRect(W * 0.5 - 180, 12, 360, 42, 12);
+          ctx.fill();
+          ctx.fillStyle = "#facc15";
+          ctx.font = "800 14px Fredoka, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(
+            `🗺️ GUERRA DE TERRITORIOS • Líder: ${leader ? `${leader.flag} ${leader.name} (${leader.tiles})` : ""} • ${Math.max(0, d.timer).toFixed(1)}s`,
+            W * 0.5, 38
+          );
+        }
+      }
+    };
+
+    // =========================================================================
+    // 6. BUCLE PRINCIPAL DE ANIMACIÓN
+    // =========================================================================
+    function loop(ts) {
+      if (!state.lastTime) state.lastTime = ts;
+      const rawDt = Math.min(0.05, (ts - state.lastTime) / 1000);
+      state.lastTime = ts;
+      const dt = rawDt * state.speed;
+
+      ctx.clearRect(0, 0, W, H);
+
+      if (state.currentGame && Engines[state.currentGame.id]) {
+        const eng = Engines[state.currentGame.id];
+        if (state.running && !state.finished) {
+          state.players.forEach(p => { if (p.flash > 0) p.flash -= rawDt; });
+          eng.update(dt);
+        }
+        eng.draw();
+        if (!eng.customDrawPlayers) {
+          [...getAlive()].sort((a, b) => a.y - b.y).forEach(drawCountry);
+        }
+      } else {
+        ctx.fillStyle = "#090d16";
+        ctx.fillRect(0, 0, W, H);
+      }
+
+      // Partículas
+      state.particles = state.particles.filter(pt => {
+        pt.life -= rawDt;
+        pt.x += pt.vx * rawDt;
+        pt.y += pt.vy * rawDt;
+        if (pt.life <= 0) return false;
+        ctx.save();
+        ctx.globalAlpha = clamp(pt.life / pt.maxLife, 0, 1);
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        return true;
+      });
+
+      // Textos flotantes
+      state.floatTexts = state.floatTexts.filter(ft => {
+        ft.life -= rawDt;
+        ft.y += ft.vy * rawDt;
+        if (ft.life <= 0) return false;
+        ctx.save();
+        ctx.globalAlpha = clamp(ft.life, 0, 1);
+        ctx.font = "800 12px Inter, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, ft.x, ft.y);
+        ctx.restore();
+        return true;
+      });
+
+      // Confeti
+      state.confetti = state.confetti.filter(cf => {
+        cf.life -= rawDt;
+        cf.x += cf.vx * rawDt;
+        cf.y += cf.vy * rawDt;
+        cf.vy += 260 * rawDt;
+        cf.rot += cf.vRot * rawDt;
+        if (cf.life <= 0) return false;
+        ctx.save();
+        ctx.translate(cf.x, cf.y);
+        ctx.rotate(cf.rot);
+        ctx.fillStyle = cf.color;
+        ctx.fillRect(-cf.size * 0.5, -cf.size * 0.3, cf.size, cf.size * 0.6);
+        ctx.restore();
+        return true;
+      });
+
+      requestAnimationFrame(loop);
+    }
+
+    // =========================================================================
+    // 7. CONTROL DE PARTIDA, RULETA Y UI
+    // =========================================================================
+    function buildRandomPlayers(count) {
+      const r = count > 40 ? 11 : (count > 20 ? 14 : 18);
+      return [...COUNTRIES]
+        .sort(() => Math.random() - 0.5)
+        .slice(0, count)
+        .map((c, id) => ({
+          ...c,
+          id,
+          alive: true,
+          x: W * 0.5,
+          y: H * 0.5,
+          vx: 0, vy: 0,
+          tx: W * 0.5, ty: H * 0.5,
+          r,
+          flash: 0
+        }));
+    }
+
+    function launchGame(gameObj) {
+      document.getElementById("overlayModal").classList.add("hidden");
+      document.getElementById("winnerModal").classList.add("hidden");
+
+      const count = parseInt(document.getElementById("playerCountSelect").value, 10) || 16;
+      state.currentGame = gameObj;
+      state.players = buildRandomPlayers(count);
+      state.particles = [];
+      state.floatTexts = [];
+      state.confetti = [];
+      state.round = 1;
+      state.finished = false;
+      state.running = true;
+
+      document.getElementById("gameBadge").textContent = gameObj.icon;
+      document.getElementById("gameTitle").textContent = gameObj.name;
+      document.getElementById("gameDesc").textContent = gameObj.desc;
+      updateCounters();
+
+      Engines[gameObj.id].init();
+      Sound.beep();
+      setTicker(`🔥 ¡Comienza ${gameObj.name} con ${count} países aleatorios! Solo 1 gana.`);
+    }
+
+    function spinRouletteAndStart() {
+      document.getElementById("winnerModal").classList.add("hidden");
+      const modal = document.getElementById("overlayModal");
+      const emojiEl = document.getElementById("overlayEmoji");
+      const titleEl = document.getElementById("overlayTitle");
+      const subEl = document.getElementById("overlaySubtitle");
+      const btnEl = document.getElementById("overlayStartBtn");
+
+      modal.classList.remove("hidden");
+      btnEl.classList.add("hidden");
+
+      let steps = 0;
+      const total = 15;
+      const timer = setInterval(() => {
+        const g = MINIGAMES[steps % MINIGAMES.length];
+        emojiEl.textContent = g.icon;
+        titleEl.textContent = g.name;
+        subEl.textContent = "Sorteando desafío aleatorio...";
+        Sound.tick();
+        steps++;
+        if (steps >= total) {
+          clearInterval(timer);
+          const chosen = MINIGAMES[randInt(0, MINIGAMES.length - 1)];
+          emojiEl.textContent = chosen.icon;
+          titleEl.textContent = chosen.name;
+          subEl.textContent = chosen.desc;
+          Sound.beep();
+          setTimeout(() => {
+            btnEl.classList.remove("hidden");
+            launchGame(chosen);
+          }, 550);
+        }
+      }, 80);
+    }
+
+    function renderGameList() {
+      const box = document.getElementById("gameList");
+      box.innerHTML = MINIGAMES.map(g => `
+        <button data-id="${g.id}" class="w-full text-left px-3 py-2 rounded-xl bg-slate-900/80 hover:bg-indigo-950/70 border border-slate-800 hover:border-indigo-400/50 transition flex items-center gap-2.5 cursor-pointer">
+          <span class="text-lg">${g.icon}</span>
+          <span class="text-xs font-bold text-slate-200 truncate">${g.name}</span>
+        </button>
+      `).join("");
+
+      box.querySelectorAll("button").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const g = MINIGAMES.find(m => m.id === btn.dataset.id);
+          if (g) launchGame(g);
         });
+      });
+    }
 
-        document.getElementById('speedBtn').addEventListener('click', () => {
-            state.speedMultiplier = state.speedMultiplier === 1 ? 2 : 1;
-            document.getElementById('speedLabel').textContent = `${state.speedMultiplier}x`;
-            sfx.tick();
-        });
+    function renderChampions() {
+      const box = document.getElementById("championList");
+      if (state.champions.length === 0) {
+        box.innerHTML = `<p class="text-slate-500 italic text-center py-6">Aún no hay ganadores en esta sesión.</p>`;
+        return;
+      }
+      box.innerHTML = state.champions.map((c, idx) => `
+        <div class="flex items-center justify-between bg-slate-900/90 border border-slate-800 rounded-xl px-3 py-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="text-amber-400 font-black">#${idx + 1}</span>
+            <span class="text-base">${c.flag}</span>
+            <div class="truncate">
+              <div class="font-bold text-slate-100 truncate">${c.name}</div>
+              <div class="text-[10px] text-slate-400 truncate">${c.game} (${c.count} países)</div>
+            </div>
+          </div>
+          <span class="text-amber-300 text-sm">👑</span>
+        </div>
+      `).join("");
+    }
 
-        document.getElementById('soundBtn').addEventListener('click', () => {
-            sfx.enabled = !sfx.enabled;
-            document.getElementById('soundIcon').textContent = sfx.enabled ? '🔊' : '🔇';
-            if (sfx.enabled) sfx.beep();
-        });
+    document.getElementById("overlayStartBtn").addEventListener("click", spinRouletteAndStart);
+    document.getElementById("randomGameBtn").addEventListener("click", spinRouletteAndStart);
+    document.getElementById("nextRandomBtn").addEventListener("click", spinRouletteAndStart);
+    document.getElementById("replayBtn").addEventListener("click", () => {
+      if (state.currentGame) launchGame(state.currentGame);
+      else spinRouletteAndStart();
+    });
 
-        document.getElementById('resetScoresBtn').addEventListener('click', () => {
-            state.leaderboard = {};
-            updateLeaderboardUI();
-            sfx.tick();
-        });
+    document.getElementById("speedBtn").addEventListener("click", () => {
+      state.speed = state.speed === 1 ? 2 : (state.speed === 2 ? 4 : 1);
+      document.getElementById("speedBtn").textContent = `Velocidad: ${state.speed}x`;
+      Sound.tick();
+    });
 
-        // --- INICIALIZACIÓN AL CARGAR VENTANA ---
-        window.onload = function () {
-            resizeCanvas();
-            renderMinigameSidebar();
-            requestAnimationFrame(mainLoop);
-            // Iniciar automáticamente un primer minijuego aleatorio tras medio segundo
-            setTimeout(() => {
-                spinRandomMinigame();
-            }, 350);
-        };
-    </script>
+    document.getElementById("soundBtn").addEventListener("click", () => {
+      Sound.enabled = !Sound.enabled;
+      document.getElementById("soundIcon").className = Sound.enabled ? "fa-solid fa-volume-high" : "fa-solid fa-volume-xmark";
+    });
+
+    document.getElementById("clearHistoryBtn").addEventListener("click", () => {
+      state.champions = [];
+      renderChampions();
+    });
+
+    window.onload = function () {
+      resizeCanvas();
+      renderGameList();
+      requestAnimationFrame(loop);
+    };
+  </script>
 </body>
 </html>
